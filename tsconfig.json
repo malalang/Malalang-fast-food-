@@ -1,0 +1,9 @@
+{
+  "files": [],
+  "references": [
+    { "path": "./apps/client" },
+    { "path": "./apps/admin" },
+    { "path": "./packages/business" },
+    { "path": "./packages/contracts" }
+  ]
+}
