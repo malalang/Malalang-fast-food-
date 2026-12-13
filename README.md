@@ -11,6 +11,7 @@ A pnpm/Turborepo monorepo for managing a small fast-food business, starting with
 
 - `packages/business` — reusable revenue, gross-profit and break-even calculations.
 - `packages/contracts` — shared TypeScript contracts.
+- `packages/firebase` — shared Firebase Authentication, Firestore sales persistence and browser SDK initialisation.
 - `packages/typescript-config` — shared TypeScript configuration.
 
 ## Stack
@@ -42,7 +43,7 @@ pnpm dev
 
 ## Firebase setup
 
-Firebase is initialised through the shared `packages/firebase` workspace package and used by both Next.js apps. It exposes Firebase Authentication, Cloud Firestore, Cloud Storage and browser-safe Analytics initialisation.
+Firebase is shared by both Next.js apps through `packages/firebase`. Both apps use Firebase Email/Password Authentication. The client dashboard saves sales to Cloud Firestore; the admin workspace requires an account with the `admin` role.
 
 Copy the environment template into each app directory:
 
@@ -58,14 +59,12 @@ Copy-Item apps/client/.env.example apps/client/.env.local
 Copy-Item apps/admin/.env.example apps/admin/.env.local
 ```
 
-The supplied web configuration is public client configuration. Do not put service-account JSON or Admin SDK private keys in either app. Configure Firebase Authentication providers, Firestore rules, Storage rules and authorized domains in the Firebase Console before using live data. The status indicator confirms SDK initialisation only; it does not verify database permissions or sign-in.
+Follow [FIREBASE_SETUP.md](./FIREBASE_SETUP.md) to enable Email/Password sign-in, create the first administrator, assign staff roles and publish the restrictive `firestore.rules`. The supplied web configuration is public client configuration. Never put service-account JSON or Admin SDK private keys in either browser app.
 
 For Vercel, add the same `NEXT_PUBLIC_FIREBASE_*` variables to both the client and admin projects.
 
 ## Current development status
 
-The client currently records sales in browser localStorage. This is demo storage tied to the browser/device; it is not a shared database, and clearing browser data can remove those records. Product prices and unit costs are starter estimates and are currently defined in the client code.
+The client dashboard now requires a Firebase account with a `staff` or `admin` role and synchronises that user's sales with Firestore. The admin dashboard requires the `admin` role. Staff can read their own sales; admins can read all sales and manage user-role documents and sales.
 
-The admin app is a visual scaffold only. Authentication, permissions, inventory, expense workflows, editable pricing, reports and database integration are not implemented yet. Do not use this version as the sole record system for real business transactions.
-
-Database provider selection is intentionally deferred until deployment, backup, access and offline-sync requirements are agreed.
+Product prices and unit costs remain starter estimates in client code. Inventory, expense workflows, editable pricing, reports and a full audit log are not implemented. Sales are currently submitted from the browser, so production financial integrity should be strengthened with trusted server-side validation before relying on the data for accounting. Test Firestore rules with the Firebase Emulator and configure backups before using live business records.
