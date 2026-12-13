@@ -28,7 +28,7 @@ firebase login
 firebase deploy --project malalang-fast-food --only firestore:rules,firestore:indexes
 ```
 
-The rules deny access by default. Staff can read active products and their own sales. Admins can read all products and sales, manage the product catalogue and manage users/sales. New sales are checked against the current active product's Firestore price and unit cost.
+The rules deny access by default. Staff can read active products and their own sales. Administrators can manage products, stock, expenses, team roles and all sales. New sales are checked against the current active product's Firestore price and unit cost. Stock and expense records are restricted to administrators.
 
 ## 4. Add the starter menu
 
@@ -42,7 +42,18 @@ Sign in to the admin app with an account whose `users/{uid}` document has `role:
 
 These are starter estimates and can be changed in the admin Products and Prices pages. The client menu listens to the same Firestore collection and updates automatically.
 
-## 5. Configure both Next.js apps
+## 5. Administrator operations
+
+After publishing the Firestore rules, the admin navigation provides:
+
+- **Stock & inventory:** create, edit and delete stock items; track quantity, unit, unit cost and reorder level. Items at or below the reorder level are flagged.
+- **Expenses:** record and delete expense entries with a category, amount and date.
+- **Reports & analytics:** review revenue, estimated gross profit, recorded expenses and estimated net for the last 7 days, last 30 days or all time.
+- **Team & permissions:** view Firestore user profiles and change staff/admin roles. To add a new person, first create their Firebase Authentication account in Firebase Console, then create a `users/{uid}` profile with their email and role. The web app intentionally does not create Auth users because doing so safely requires a trusted server/Admin SDK.
+
+Reports are management estimates, not a full accounting ledger. Net is calculated as estimated gross profit minus recorded expenses; costs not entered in the system are excluded.
+
+## 6. Configure both Next.js apps
 
 Copy each app's `.env.example` to `.env.local`, then run `pnpm install` and `pnpm dev`. Add all seven `NEXT_PUBLIC_FIREBASE_*` values to both Vercel projects for Production, Preview and Development. The root `turbo.json` declares these public Firebase values as global build environment variables so Turborepo passes them to Next.js builds.
 
