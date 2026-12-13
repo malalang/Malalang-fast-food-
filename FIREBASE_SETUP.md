@@ -25,8 +25,7 @@ Create the Firestore database in the Firebase Console. From the repository root,
 
 ```bash
 firebase login
-firebase use malalang-fast-food
-firebase deploy --only firestore:rules,firestore:indexes
+firebase deploy --project malalang-fast-food --only firestore:rules,firestore:indexes
 ```
 
 The rules deny access by default. Staff can read active products and their own sales. Admins can read all products and sales, manage the product catalogue and manage users/sales. New sales are checked against the current active product's Firestore price and unit cost.
