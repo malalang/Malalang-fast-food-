@@ -49,7 +49,7 @@ export function StockScreen() {
   const [saving, setSaving] = useState(false);
   useEffect(() => {
     if (session?.role !== "admin") { setLoading(false); return; }
-    return watchStock(setItems, (e) => { setError(e.message); setLoading(false); });
+    return watchStock((nextItems) => { setItems(nextItems); setLoading(false); }, (e) => { setError(e.message); setLoading(false); });
   }, [session]);
   const low = items.filter((item) => item.quantity <= item.reorderLevel);
   async function save(event: React.FormEvent) {
