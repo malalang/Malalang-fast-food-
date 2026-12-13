@@ -43,6 +43,49 @@ service cloud.firestore {
       allow delete: if hasRole('admin');
     }
 
+
+    match /stock/{stockId} {
+      allow read: if hasRole('admin');
+      allow create, update: if hasRole('admin')
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.category is string
+        && request.resource.data.quantity is number
+        && request.resource.data.quantity >= 0
+        && request.resource.data.unit is string
+        && request.resource.data.unit.size() > 0
+        && request.resource.data.reorderLevel is number
+        && request.resource.data.reorderLevel >= 0
+        && request.resource.data.unitCostCents is int
+        && request.resource.data.unitCostCents >= 0
+        && request.resource.data.updatedBy == request.auth.uid
+        && request.resource.data.serverUpdatedAt == request.time
+        && request.resource.data.keys().hasOnly([
+          'name', 'category', 'quantity', 'unit', 'reorderLevel',
+          'unitCostCents', 'updatedBy', 'updatedAt', 'serverUpdatedAt'
+        ]);
+      allow delete: if hasRole('admin');
+    }
+
+    match /expenses/{expenseId} {
+      allow read: if hasRole('admin');
+      allow create: if hasRole('admin')
+        && request.resource.data.description is string
+        && request.resource.data.description.size() > 0
+        && request.resource.data.category is string
+        && request.resource.data.amountCents is int
+        && request.resource.data.amountCents > 0
+        && request.resource.data.createdAt is string
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.serverCreatedAt == request.time
+        && request.resource.data.keys().hasOnly([
+          'description', 'category', 'amountCents', 'createdAt',
+          'createdBy', 'serverCreatedAt'
+        ]);
+      allow update: if false;
+      allow delete: if hasRole('admin');
+    }
+
     match /sales/{saleId} {
       allow read: if isStaffOrAdmin()
         && (resource.data.createdBy == request.auth.uid || hasRole('admin'));
