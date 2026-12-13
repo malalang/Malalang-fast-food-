@@ -68,3 +68,6 @@ export function isFirebaseConfigured(): boolean {
       firebaseConfig.appId,
   );
 }
+
+export { signIn, signOutUser, watchAuth, type AuthSession, type UserRole } from "./auth";
+export { createSale, watchSales, type NewSale, type SaleRecord } from "./sales";
