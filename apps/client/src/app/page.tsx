@@ -69,7 +69,7 @@ export default function DashboardPage() {
   if (!session) return (
     <main className="grid min-h-screen place-items-center bg-[#f7f8fa] px-4 text-slate-900">
       <form onSubmit={async (event) => { event.preventDefault(); setAuthError(""); try { await signIn(email, password); } catch (error) { setAuthError(error instanceof Error ? error.message : "Sign-in failed."); } }} className="w-full max-w-md space-y-5 rounded-3xl border border-slate-200 bg-white p-8 shadow-sm">
-        <div><p className="text-xs font-bold uppercase tracking-[0.22em] text-orange-600">Malalang Fast Food</p><h1 className="mt-3 text-2xl font-black">Staff sign in</h1><p className="mt-2 text-sm text-slate-500">Sign in with the account created by your administrator.</p></div>
+        <div><p className="text-xs font-bold uppercase tracking-[0.22em] text-orange-600">Malalang Fast Food</p><h1 className="mt-3 text-2xl font-black">Team sign in</h1><p className="mt-2 text-sm text-slate-500">Sign in with the account created by your administrator.</p></div>
         <label className="block text-sm font-semibold">Email<input type="email" autoComplete="username" required value={email} onChange={(event) => setEmail(event.target.value)} className="mt-2 w-full rounded-xl border border-slate-300 px-3 py-3 font-normal outline-none focus:border-orange-500" /></label>
         <label className="block text-sm font-semibold">Password<input type="password" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} className="mt-2 w-full rounded-xl border border-slate-300 px-3 py-3 font-normal outline-none focus:border-orange-500" /></label>
         {authError && <p role="alert" className="text-sm text-red-600">{authError}</p>}
