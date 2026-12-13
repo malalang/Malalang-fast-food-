@@ -8,7 +8,6 @@ import {
   query,
   serverTimestamp,
   updateDoc,
-  where,
   type Unsubscribe,
 } from "firebase/firestore";
 import { getFirebaseServices } from "./index";
@@ -116,7 +115,7 @@ export async function deleteExpense(id: string): Promise<void> {
 export function watchTeam(callback: (items: TeamMember[]) => void, onError: (error: Error) => void): Unsubscribe {
   const firebase = getFirebaseServices();
   if (!firebase) { onError(new Error("Firebase is not configured.")); return () => undefined; }
-  return onSnapshot(query(collection(firebase.db, "users"), orderBy("email", "asc")), (snapshot) => {
+  return onSnapshot(collection(firebase.db, "users"), (snapshot) => {
     callback(snapshot.docs.map((item) => {
       const data = item.data();
       return { id: item.id, email: data.email, displayName: data.displayName, role: data.role === "admin" ? "admin" : "staff" };
