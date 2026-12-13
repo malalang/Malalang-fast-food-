@@ -26,25 +26,11 @@ let analyticsPromise: Promise<Analytics | null> | null = null;
 
 export function getFirebaseServices(): FirebaseServices | null {
   if (typeof window === "undefined") return null;
-
-  const isConfigured = Boolean(
-    firebaseConfig.apiKey &&
-      firebaseConfig.authDomain &&
-      firebaseConfig.projectId &&
-      firebaseConfig.appId,
-  );
-
-  if (!isConfigured) return null;
+  const configured = Boolean(firebaseConfig.apiKey && firebaseConfig.authDomain && firebaseConfig.projectId && firebaseConfig.appId);
+  if (!configured) return null;
   if (services) return services;
-
   const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
-  services = {
-    app,
-    auth: getAuth(app),
-    db: getFirestore(app),
-    storage: getStorage(app),
-  };
-
+  services = { app, auth: getAuth(app), db: getFirestore(app), storage: getStorage(app) };
   return services;
 }
 
@@ -52,22 +38,14 @@ export async function getFirebaseAnalytics(): Promise<Analytics | null> {
   if (typeof window === "undefined") return null;
   const firebase = getFirebaseServices();
   if (!firebase) return null;
-
-  analyticsPromise ??= isSupported()
-    .then((supported) => (supported ? getAnalytics(firebase.app) : null))
-    .catch(() => null);
-
+  analyticsPromise ??= isSupported().then((supported) => supported ? getAnalytics(firebase.app) : null).catch(() => null);
   return analyticsPromise;
 }
 
 export function isFirebaseConfigured(): boolean {
-  return Boolean(
-    firebaseConfig.apiKey &&
-      firebaseConfig.authDomain &&
-      firebaseConfig.projectId &&
-      firebaseConfig.appId,
-  );
+  return Boolean(firebaseConfig.apiKey && firebaseConfig.authDomain && firebaseConfig.projectId && firebaseConfig.appId);
 }
 
 export { signIn, signOutUser, watchAuth, type AuthSession, type UserRole } from "./auth";
-export { createSale, watchSales, type NewSale, type SaleRecord } from "./sales";
+export { createSale, watchSales, type SaleRecord } from "./sales";
+export { saveProduct, seedStarterProducts, watchProducts, type CatalogProduct, type ProductInput } from "./catalog";
