@@ -19,19 +19,33 @@ After creating an account, copy its Authentication UID. In Firestore, create a d
 
 Use `admin` for the business owner and `staff` for employees. Only an existing admin can create or change role documents under the supplied rules. For the first admin, create the user and role document manually in the Firebase Console.
 
-## 3. Publish Firestore rules
+## 3. Create Firestore and publish rules/indexes
 
-Open Firestore Database → Rules, paste the contents of the repository's `firestore.rules`, and publish. These rules deny access by default. Staff can read their own sales; admins can read all sales and manage users and sales.
+Create the Firestore database in the Firebase Console. From the repository root, authenticate the Firebase CLI and publish the checked-in security rules and composite index:
 
-## 4. Create Firestore
+```bash
+firebase login
+firebase use malalang-fast-food
+firebase deploy --only firestore:rules,firestore:indexes
+```
 
-Create the Firestore database in the Firebase Console. The app writes sales to the `sales` collection and reads role profiles from `users`.
+The rules deny access by default. Staff can read active products and their own sales. Admins can read all products and sales, manage the product catalogue and manage users/sales. New sales are checked against the current active product's Firestore price and unit cost.
 
-The sales query sorts by `serverCreatedAt`. If Firebase Console requests a composite index, follow the generated link and create it.
+## 4. Add the starter menu
+
+Sign in to the admin app with an account whose `users/{uid}` document has `role: "admin"`. Open **Products**. If the catalogue is empty, choose **Add starter chips menu**. This creates:
+
+| Product | Portion | Selling price | Estimated unit cost |
+|---|---:|---:|---:|
+| Small chips | 150 g | R15.00 | R5.10 |
+| Medium chips | 220 g | R20.00 | R6.72 |
+| Large chips | 300 g | R25.00 | R8.56 |
+
+These are starter estimates and can be changed in the admin Products and Prices pages. The client menu listens to the same Firestore collection and updates automatically.
 
 ## 5. Configure both Next.js apps
 
-Copy each app's `.env.example` to `.env.local`, then run `pnpm install` and `pnpm dev`. Add the same `NEXT_PUBLIC_FIREBASE_*` values to both Vercel projects when deployed separately.
+Copy each app's `.env.example` to `.env.local`, then run `pnpm install` and `pnpm dev`. Add all seven `NEXT_PUBLIC_FIREBASE_*` values to both Vercel projects for Production, Preview and Development. The root `turbo.json` declares these public Firebase values as global build environment variables so Turborepo passes them to Next.js builds.
 
 ## Security notes
 
