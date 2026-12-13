@@ -98,7 +98,7 @@ function SidebarContent({
       </section>)}
     </nav>
     <div className="border-t border-white/10 p-3">
-      <div className="rounded-xl bg-white/5 p-3"><p className="text-xs font-semibold text-slate-300">Need help?</p><p className="mt-1 text-[11px] leading-5 text-slate-500">New modules will appear here as they become available.</p></div>
+      <div className="rounded-xl bg-white/5 p-3"><p className="text-xs font-semibold text-slate-300">Need help?</p><p className="mt-1 text-[11px] leading-5 text-slate-500">Use the navigation to manage products, stock, expenses, reports and team access.</p></div>
       <button type="button" onClick={() => void signOutUser()} className="mt-3 flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-slate-300 transition hover:bg-red-400/10 hover:text-red-300"><span aria-hidden="true">↪</span> Sign out</button>
     </div>
   </>;
