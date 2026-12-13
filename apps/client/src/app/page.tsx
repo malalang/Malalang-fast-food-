@@ -15,6 +15,7 @@ const money = (value: number) => new Intl.NumberFormat("en-ZA", { style: "curren
 
 export default function DashboardPage() {
   const [sales, setSales] = useState<Sale[]>([]);
+  const [storageReady, setStorageReady] = useState(false);
   const [productId, setProductId] = useState<Product["id"]>("small");
   const [quantity, setQuantity] = useState(1);
   const [notice, setNotice] = useState("");
@@ -25,12 +26,15 @@ export default function DashboardPage() {
       if (saved) setSales(JSON.parse(saved) as Sale[]);
     } catch {
       setNotice("Saved sales could not be loaded from this browser.");
+    } finally {
+      setStorageReady(true);
     }
   }, []);
 
   useEffect(() => {
+    if (!storageReady) return;
     window.localStorage.setItem("malalang-fast-food-sales", JSON.stringify(sales));
-  }, [sales]);
+  }, [sales, storageReady]);
 
   const today = new Date().toDateString();
   const todaySales = useMemo(() => sales.filter((sale) => new Date(sale.createdAt).toDateString() === today), [sales, today]);
