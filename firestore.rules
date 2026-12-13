@@ -33,7 +33,9 @@ service cloud.firestore {
         && request.resource.data.total is number
         && request.resource.data.total >= 0
         && request.resource.data.profit is number
-        && request.resource.data.createdAt is string;
+        && request.resource.data.createdAt is string
+        && request.resource.data.serverCreatedAt == request.time
+        && request.resource.data.keys().hasOnly(['productId', 'quantity', 'total', 'profit', 'createdAt', 'createdBy', 'serverCreatedAt']);
 
       allow update, delete: if hasRole('admin');
     }
