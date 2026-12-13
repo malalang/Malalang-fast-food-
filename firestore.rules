@@ -20,22 +20,58 @@ service cloud.firestore {
       allow create, update, delete: if hasRole('admin');
     }
 
+    match /products/{productId} {
+      allow read: if isStaffOrAdmin();
+      allow create, update: if hasRole('admin')
+        && request.resource.data.id == productId
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.description is string
+        && request.resource.data.portionGrams is int
+        && request.resource.data.portionGrams > 0
+        && request.resource.data.sellingPriceCents is int
+        && request.resource.data.sellingPriceCents >= 0
+        && request.resource.data.unitCostCents is int
+        && request.resource.data.unitCostCents >= 0
+        && request.resource.data.isActive is bool
+        && request.resource.data.updatedBy == request.auth.uid
+        && request.resource.data.serverUpdatedAt == request.time
+        && request.resource.data.keys().hasOnly([
+          'id', 'name', 'description', 'portionGrams', 'sellingPriceCents',
+          'unitCostCents', 'isActive', 'updatedBy', 'updatedAt', 'serverUpdatedAt'
+        ]);
+      allow delete: if hasRole('admin');
+    }
+
     match /sales/{saleId} {
       allow read: if isStaffOrAdmin()
         && (resource.data.createdBy == request.auth.uid || hasRole('admin'));
 
       allow create: if isStaffOrAdmin()
         && request.resource.data.createdBy == request.auth.uid
-        && request.resource.data.productId in ['small', 'medium', 'large']
+        && request.resource.data.productId is string
+        && exists(/databases/$(database)/documents/products/$(request.resource.data.productId))
+        && get(/databases/$(database)/documents/products/$(request.resource.data.productId)).data.isActive == true
         && request.resource.data.quantity is int
         && request.resource.data.quantity > 0
         && request.resource.data.quantity <= 500
         && request.resource.data.total is number
         && request.resource.data.total >= 0
+        && request.resource.data.total == (
+          get(/databases/$(database)/documents/products/$(request.resource.data.productId)).data.sellingPriceCents
+          * request.resource.data.quantity / 100
+        )
         && request.resource.data.profit is number
+        && request.resource.data.profit == (
+          (get(/databases/$(database)/documents/products/$(request.resource.data.productId)).data.sellingPriceCents
+          - get(/databases/$(database)/documents/products/$(request.resource.data.productId)).data.unitCostCents)
+          * request.resource.data.quantity / 100
+        )
         && request.resource.data.createdAt is string
         && request.resource.data.serverCreatedAt == request.time
-        && request.resource.data.keys().hasOnly(['productId', 'quantity', 'total', 'profit', 'createdAt', 'createdBy', 'serverCreatedAt']);
+        && request.resource.data.keys().hasOnly([
+          'productId', 'quantity', 'total', 'profit', 'createdAt', 'createdBy', 'serverCreatedAt'
+        ]);
 
       allow update, delete: if hasRole('admin');
     }
