@@ -1,6 +1,7 @@
 "use client";
 
 import { calculateSale } from "@fast-food/business";
+import { FirebaseStatus } from "./firebase-status";
 import { useEffect, useMemo, useState } from "react";
 
 type Product = { id: "small" | "medium" | "large"; name: string; price: number; cost: number };
@@ -68,10 +69,10 @@ export default function DashboardPage() {
             <h1 className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">Business overview</h1>
             <p className="mt-2 text-sm text-slate-500">Your chips business, at a glance.</p>
           </div>
-          <div className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm shadow-sm">
+          <div className="flex flex-wrap items-center gap-3"><FirebaseStatus /><div className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm shadow-sm">
             <p className="text-xs text-slate-500">Today</p>
             <p className="mt-1 font-semibold">{new Intl.DateTimeFormat("en-ZA", { dateStyle: "full" }).format(new Date())}</p>
-          </div>
+          </div></div>
         </header>
 
         <section className="mt-7 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
