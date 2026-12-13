@@ -1,23 +1,21 @@
 # Malalang Fast Food
 
-A monorepo for managing a small fast-food business, starting with the chips/fries operation.
+A pnpm/Turborepo monorepo for managing a small fast-food business, starting with the chips/fries operation.
 
 ## Applications
 
-- `apps/client` — business workspace for recording sales, expenses, stock and product pricing.
-- `apps/admin` — administration and reporting workspace.
+- `apps/client` — business dashboard with sale recording, daily revenue/profit summaries, starter product pricing and recent sales.
+- `apps/admin` — initial administration shell for products, stock, expenses, reports, users and activity history.
 
 ## Shared packages
 
-- `packages/business` — reusable business calculations (cost, revenue, profit and break-even).
-- `packages/contracts` — shared TypeScript types and validation contracts.
+- `packages/business` — reusable revenue, gross-profit and break-even calculations.
+- `packages/contracts` — shared TypeScript contracts.
 - `packages/typescript-config` — shared TypeScript configuration.
 
 ## Stack
 
-Next.js App Router, React, TypeScript, Tailwind CSS, pnpm workspaces, Turborepo and Biome.
-
-Database integration is intentionally not selected yet. The first version can be developed with local/demo data, then connected to a production database once the deployment and data requirements are confirmed.
+Next.js App Router, React, TypeScript, Tailwind CSS v4, pnpm workspaces, Turborepo and Biome.
 
 ## Requirements
 
@@ -32,7 +30,8 @@ pnpm install
 pnpm dev
 ```
 
-The client runs on http://localhost:3000 and the admin app runs on http://localhost:3001.
+- Client dashboard: http://localhost:3000
+- Admin workspace: http://localhost:3001
 
 ## Useful commands
 
@@ -40,3 +39,11 @@ The client runs on http://localhost:3000 and the admin app runs on http://localh
 - `pnpm build` — build all apps and packages
 - `pnpm lint` — check formatting and lint rules
 - `pnpm typecheck` — check TypeScript types
+
+## Current development status
+
+The client currently records sales in browser localStorage. This is demo storage tied to the browser/device; it is not a shared database, and clearing browser data can remove those records. Product prices and unit costs are starter estimates and are currently defined in the client code.
+
+The admin app is a visual scaffold only. Authentication, permissions, inventory, expense workflows, editable pricing, reports and database integration are not implemented yet. Do not use this version as the sole record system for real business transactions.
+
+Database provider selection is intentionally deferred until deployment, backup, access and offline-sync requirements are agreed.
