@@ -1,3 +1,5 @@
+import { FirebaseStatus } from "./firebase-status";
+
 const sections = [
   { title: "Products & pricing", description: "Manage portion sizes, selling prices and estimated costs.", status: "Planned" },
   { title: "Stock management", description: "Track potatoes, sauces, oil and packaging quantities.", status: "Planned" },
@@ -17,6 +19,7 @@ export default function AdminPage() {
             <h1 className="text-3xl font-black tracking-tight">Administration</h1>
             <p className="mt-2 text-sm text-slate-500">Manage the business workspace and its configuration.</p>
           </div>
+          <FirebaseStatus />
           <a href="http://localhost:3000" className="rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-bold text-white hover:bg-slate-700">Open business dashboard ↗</a>
         </div>
         <section className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
