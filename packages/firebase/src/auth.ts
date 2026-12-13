@@ -40,7 +40,9 @@ export function watchAuth(
     return () => undefined;
   }
 
+  let generation = 0;
   return onAuthStateChanged(firebase.auth, async (user) => {
+    const currentGeneration = ++generation;
     if (!user) {
       callback(null, false);
       return;
@@ -48,6 +50,7 @@ export function watchAuth(
 
     try {
       const profile = await getDoc(doc(firebase.db, "users", user.uid));
+      if (currentGeneration !== generation) return;
       const role = profile.data()?.role;
       if (profile.exists() && (role === "admin" || role === "staff")) {
         callback({ user, role }, false);
@@ -56,7 +59,7 @@ export function watchAuth(
         callback(null, false);
       }
     } catch {
-      callback(null, false);
+      if (currentGeneration === generation) callback(null, false);
     }
   }, () => callback(null, false));
 }
