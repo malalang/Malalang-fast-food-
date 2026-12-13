@@ -1,11 +1,12 @@
 "use client";
 
 import { calculateSale } from "@fast-food/business";
+import { createSale, signIn, signOutUser, watchAuth, watchSales, type AuthSession } from "@fast-food/firebase";
 import { FirebaseStatus } from "./firebase-status";
 import { useEffect, useMemo, useState } from "react";
 
 type Product = { id: "small" | "medium" | "large"; name: string; price: number; cost: number };
-type Sale = { id: string; productId: Product["id"]; quantity: number; total: number; profit: number; createdAt: string };
+type Sale = { id: string; productId: Product["id"]; quantity: number; total: number; profit: number; createdAt: string; createdBy: string };
 
 const products: Product[] = [
   { id: "small", name: "Small chips", price: 15, cost: 5.1 },
@@ -16,26 +17,28 @@ const money = (value: number) => new Intl.NumberFormat("en-ZA", { style: "curren
 
 export default function DashboardPage() {
   const [sales, setSales] = useState<Sale[]>([]);
-  const [storageReady, setStorageReady] = useState(false);
+  const [session, setSession] = useState<AuthSession | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [authError, setAuthError] = useState("");
+  const [saving, setSaving] = useState(false);
   const [productId, setProductId] = useState<Product["id"]>("small");
   const [quantity, setQuantity] = useState(1);
   const [notice, setNotice] = useState("");
 
-  useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem("malalang-fast-food-sales");
-      if (saved) setSales(JSON.parse(saved) as Sale[]);
-    } catch {
-      setNotice("Saved sales could not be loaded from this browser.");
-    } finally {
-      setStorageReady(true);
-    }
-  }, []);
+  useEffect(() => watchAuth((nextSession, loading) => {
+    setSession(nextSession);
+    setAuthLoading(loading);
+  }), []);
 
   useEffect(() => {
-    if (!storageReady) return;
-    window.localStorage.setItem("malalang-fast-food-sales", JSON.stringify(sales));
-  }, [sales, storageReady]);
+    if (!session) {
+      setSales([]);
+      return;
+    }
+    return watchSales(session.user.uid, setSales, (error) => setNotice(error.message));
+  }, [session]);
 
   const today = new Date().toDateString();
   const todaySales = useMemo(() => sales.filter((sale) => new Date(sale.createdAt).toDateString() === today), [sales, today]);
@@ -43,22 +46,37 @@ export default function DashboardPage() {
   const profit = todaySales.reduce((sum, sale) => sum + sale.profit, 0);
   const units = todaySales.reduce((sum, sale) => sum + sale.quantity, 0);
 
-  function recordSale(event: React.FormEvent<HTMLFormElement>) {
+  async function recordSale(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const product = products.find((item) => item.id === productId);
     if (!product || !Number.isInteger(quantity) || quantity < 1) return;
     const result = calculateSale(quantity, product.price, product.cost);
-    setSales((current) => [{
-      id: crypto.randomUUID(),
-      productId,
-      quantity,
-      total: result.revenue,
-      profit: result.grossProfit,
-      createdAt: new Date().toISOString(),
-    }, ...current]);
-    setNotice(`Recorded ${quantity} × ${product.name}.`);
-    setQuantity(1);
+    if (!session) return;
+    setSaving(true);
+    try {
+      await createSale({ productId, quantity, total: result.revenue, profit: result.grossProfit }, session.user.uid);
+      setNotice(`Recorded ${quantity} × ${product.name}.`);
+      setQuantity(1);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Could not save this sale.");
+    } finally {
+      setSaving(false);
+    }
   }
+
+  if (authLoading) return <main className="grid min-h-screen place-items-center bg-[#f7f8fa] text-sm text-slate-500">Checking your account…</main>;
+
+  if (!session) return (
+    <main className="grid min-h-screen place-items-center bg-[#f7f8fa] px-4 text-slate-900">
+      <form onSubmit={async (event) => { event.preventDefault(); setAuthError(""); try { await signIn(email, password); } catch (error) { setAuthError(error instanceof Error ? error.message : "Sign-in failed."); } }} className="w-full max-w-md space-y-5 rounded-3xl border border-slate-200 bg-white p-8 shadow-sm">
+        <div><p className="text-xs font-bold uppercase tracking-[0.22em] text-orange-600">Malalang Fast Food</p><h1 className="mt-3 text-2xl font-black">Staff sign in</h1><p className="mt-2 text-sm text-slate-500">Sign in with the account created by your administrator.</p></div>
+        <label className="block text-sm font-semibold">Email<input type="email" autoComplete="username" required value={email} onChange={(event) => setEmail(event.target.value)} className="mt-2 w-full rounded-xl border border-slate-300 px-3 py-3 font-normal outline-none focus:border-orange-500" /></label>
+        <label className="block text-sm font-semibold">Password<input type="password" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} className="mt-2 w-full rounded-xl border border-slate-300 px-3 py-3 font-normal outline-none focus:border-orange-500" /></label>
+        {authError && <p role="alert" className="text-sm text-red-600">{authError}</p>}
+        <button type="submit" className="w-full rounded-xl bg-orange-600 px-4 py-3 font-bold text-white hover:bg-orange-700">Sign in</button>
+      </form>
+    </main>
+  );
 
   return (
     <main className="min-h-screen bg-[#f7f8fa] text-slate-900">
@@ -69,7 +87,7 @@ export default function DashboardPage() {
             <h1 className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">Business overview</h1>
             <p className="mt-2 text-sm text-slate-500">Your chips business, at a glance.</p>
           </div>
-          <div className="flex flex-wrap items-center gap-3"><FirebaseStatus /><div className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm shadow-sm">
+          <div className="flex flex-wrap items-center gap-3"><span className="text-xs text-slate-500">{session.user.email} · {session.role}</span><button onClick={() => void signOutUser()} className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold">Sign out</button><FirebaseStatus /><div className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm shadow-sm">
             <p className="text-xs text-slate-500">Today</p>
             <p className="mt-1 font-semibold">{new Intl.DateTimeFormat("en-ZA", { dateStyle: "full" }).format(new Date())}</p>
           </div></div>
@@ -112,7 +130,7 @@ export default function DashboardPage() {
                 <p className="text-xs font-semibold uppercase tracking-wider text-orange-700">Sale total</p>
                 <p className="mt-1 text-2xl font-black text-orange-700">{money((products.find((item) => item.id === productId)?.price ?? 0) * quantity)}</p>
               </div>
-              <button type="submit" className="w-full rounded-xl bg-orange-600 px-4 py-3 font-bold text-white transition hover:bg-orange-700 focus:outline-none focus:ring-4 focus:ring-orange-200">Save sale</button>
+              <button type="submit" disabled={saving} className="w-full rounded-xl bg-orange-600 px-4 py-3 font-bold text-white transition hover:bg-orange-700 disabled:opacity-60 focus:outline-none focus:ring-4 focus:ring-orange-200">{saving ? "Saving…" : "Save sale"}</button>
               {notice && <p role="status" className="text-sm text-emerald-700">{notice}</p>}
             </form>
           </section>
@@ -170,7 +188,7 @@ export default function DashboardPage() {
         </section>
         <footer className="mt-8 flex flex-col gap-1 border-t border-slate-200 pt-5 text-xs text-slate-400 sm:flex-row sm:justify-between">
           <span>Malalang Fast Food · Business Manager</span>
-          <span>Demo storage: this browser only · Not yet synced to a database</span>
+          <span>Sales sync securely through your signed-in Firebase account</span>
         </footer>
       </div>
     </main>
