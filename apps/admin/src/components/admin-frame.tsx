@@ -34,20 +34,20 @@ const groups: { title: string; items: NavigationItem[] }[] = [
   {
     title: "OPERATIONS",
     items: [
-      { label: "Stock & inventory", icon: "▤", description: "Ingredient and packaging stock" },
-      { label: "Expenses", icon: "↗", description: "Purchases and operating costs" },
+      { label: "Stock & inventory", href: "/stock", icon: "▤", description: "Ingredient and packaging stock" },
+      { label: "Expenses", href: "/expenses", icon: "↗", description: "Purchases and operating costs" },
     ],
   },
   {
     title: "INSIGHTS",
     items: [
-      { label: "Reports & analytics", icon: "▥", description: "Business performance reports" },
+      { label: "Reports & analytics", href: "/reports", icon: "▥", description: "Business performance reports" },
     ],
   },
   {
     title: "ADMINISTRATION",
     items: [
-      { label: "Team & permissions", icon: "♙", description: "Staff accounts and access roles" },
+      { label: "Team & permissions", href: "/team", icon: "♙", description: "Staff accounts and access roles" },
     ],
   },
 ];
