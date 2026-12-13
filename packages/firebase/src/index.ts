@@ -49,4 +49,3 @@ export function isFirebaseConfigured(): boolean {
 export { signIn, signOutUser, watchAuth, type AuthSession, type UserRole } from "./auth";
 export { watchSales, type SaleRecord } from "./sales";
 export { createSale, saveProduct, seedStarterProducts, watchProducts, type CatalogProduct, type ProductInput } from "./catalog";
-export { saveProduct, seedStarterProducts, watchProducts, type CatalogProduct, type ProductInput } from "./catalog";
