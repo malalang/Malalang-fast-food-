@@ -9,6 +9,7 @@ import {
   type Unsubscribe,
 } from "firebase/firestore";
 import { getFirebaseServices } from "./index";
+import type { UserRole } from "./auth";
 
 export interface SaleRecord {
   id: string;
@@ -39,6 +40,7 @@ export async function createSale(input: NewSale, userId: string): Promise<void> 
 
 export function watchSales(
   userId: string,
+  role: UserRole,
   callback: (sales: SaleRecord[]) => void,
   onError: (error: Error) => void,
 ): Unsubscribe {
@@ -48,11 +50,10 @@ export function watchSales(
     return () => undefined;
   }
 
-  const salesQuery = query(
-    collection(firebase.db, "sales"),
-    where("createdBy", "==", userId),
-    orderBy("serverCreatedAt", "desc"),
-  );
+  const salesCollection = collection(firebase.db, "sales");
+  const salesQuery = role === "admin"
+    ? query(salesCollection, orderBy("serverCreatedAt", "desc"))
+    : query(salesCollection, where("createdBy", "==", userId), orderBy("serverCreatedAt", "desc"));
 
   return onSnapshot(salesQuery, (snapshot) => {
     callback(snapshot.docs.map((item) => ({
