@@ -37,7 +37,7 @@ export default function DashboardPage() {
       setSales([]);
       return;
     }
-    return watchSales(session.user.uid, setSales, (error) => setNotice(error.message));
+    return watchSales(session.user.uid, session.role ?? "staff", setSales, (error) => setNotice(error.message));
   }, [session]);
 
   const today = new Date().toDateString();
