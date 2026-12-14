@@ -92,7 +92,8 @@ From the repository root:
 cd functions
 npm install
 cd ..
-firebase deploy --project malalang-fast-food --only functions:recordSale,firestore:rules,firestore:indexes
+firebase deploy --project malalang-fast-food --only functions:recordSale
+firebase deploy --project malalang-fast-food --only firestore:rules,firestore:indexes
 ```
 
 The function is configured to run in `africa-south1` (Johannesburg). The browser app calls it through Firebase Functions; do not add a service-account key or Admin SDK credentials to either Next.js app.
