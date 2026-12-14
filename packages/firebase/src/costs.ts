@@ -1,6 +1,6 @@
 import {
-  collection, deleteDoc, doc, onSnapshot, orderBy, query, runTransaction,
-  serverTimestamp, setDoc, type Unsubscribe,
+  collection, deleteDoc, doc, getDocs, onSnapshot, orderBy, query, runTransaction,
+  serverTimestamp, setDoc, writeBatch, type Unsubscribe,
 } from "firebase/firestore";
 import { getFirebaseServices } from "./index";
 
@@ -53,11 +53,34 @@ export function watchCostItems(callback: (items: CostItem[]) => void, onError: (
 }
 export async function saveCostItem(item: CostItemInput, adminId: string): Promise<void> {
   validate(item);
-  await setDoc(doc(db(), "costItems", item.id), {
+  const firestore = db();
+  await setDoc(doc(firestore, "costItems", item.id), {
     ...item, onHandQuantity: item.onHandQuantity ?? 0, reorderLevel: item.reorderLevel ?? 0,
     name: item.name.trim(), updatedBy: adminId,
     updatedAt: new Date().toISOString(), serverUpdatedAt: serverTimestamp(),
   });
+  const [itemSnapshot, productSnapshot] = await Promise.all([
+    getDocs(collection(firestore, "costItems")),
+    getDocs(collection(firestore, "products")),
+  ]);
+  const items = new Map(itemSnapshot.docs.map(snapshot => [snapshot.id, snapshot.data()]));
+  const batch = writeBatch(firestore);
+  let changed = 0;
+  for (const productDoc of productSnapshot.docs) {
+    const recipe = productDoc.data().recipeItems;
+    if (!Array.isArray(recipe) || recipe.length === 0) continue;
+    const unitCostCents = recipe.reduce((total: number, line: { itemId: string; quantity: number; unit: string }) => {
+      const source = items.get(line.itemId);
+      if (!source || source.purchaseUnit !== line.unit || !(Number(source.purchaseQuantity) > 0)) return total;
+      return total + Number(source.purchasePriceCents) / Number(source.purchaseQuantity) * Number(line.quantity);
+    }, 0);
+    batch.update(productDoc.ref, {
+      unitCostCents: Math.round(unitCostCents), updatedBy: adminId,
+      updatedAt: new Date().toISOString(), serverUpdatedAt: serverTimestamp(),
+    });
+    changed += 1;
+  }
+  if (changed) await batch.commit();
 }
 export async function adjustStock(itemId: string, quantityChange: number, adminId: string): Promise<void> {
   if (!Number.isFinite(quantityChange) || quantityChange === 0) throw new Error("Enter a non-zero stock adjustment.");
@@ -77,5 +100,12 @@ export async function adjustStock(itemId: string, quantityChange: number, adminI
   });
 }
 export async function deleteCostItem(id: string): Promise<void> {
-  await deleteDoc(doc(db(), "costItems", id));
+  const firestore = db();
+  const products = await getDocs(collection(firestore, "products"));
+  const usedBy = products.docs.find(snapshot => {
+    const recipe = snapshot.data().recipeItems;
+    return Array.isArray(recipe) && recipe.some((line: { itemId?: string }) => line.itemId === id);
+  });
+  if (usedBy) throw new Error(`This item is used by product "${usedBy.data().name}". Remove it from that product's recipe first.`);
+  await deleteDoc(doc(firestore, "costItems", id));
 }
