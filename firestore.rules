@@ -144,7 +144,11 @@ service cloud.firestore {
         && request.resource.data.unit is string
         && request.resource.data.totalCostCents is int
         && request.resource.data.createdBy == request.auth.uid
-        && request.resource.data.serverCreatedAt == request.time;
+        && request.resource.data.serverCreatedAt == request.time
+        && request.resource.data.keys().hasOnly([
+          'type', 'itemId', 'itemName', 'quantityDelta', 'quantityBefore',
+          'quantityAfter', 'unit', 'totalCostCents', 'createdBy', 'serverCreatedAt'
+        ]);
       allow update, delete: if false;
     }
 
