@@ -1,5 +1,5 @@
 import {
-  collection, deleteDoc, doc, getDocs, limit, onSnapshot, orderBy, query, runTransaction,
+  collection, deleteDoc, doc, getDoc, getDocs, limit, onSnapshot, orderBy, query, runTransaction,
   serverTimestamp, setDoc, writeBatch, type Timestamp, type Unsubscribe,
 } from "firebase/firestore";
 import { getFirebaseServices } from "./index";
@@ -78,11 +78,26 @@ export function watchStockMovements(callback: (movements: StockMovement[]) => vo
 export async function saveCostItem(item: CostItemInput, adminId: string): Promise<void> {
   validate(item);
   const firestore = db();
-  await setDoc(doc(firestore, "costItems", item.id), {
-    ...item, onHandQuantity: item.onHandQuantity ?? 0, reorderLevel: item.reorderLevel ?? 0,
+  const itemRef = doc(firestore, "costItems", item.id);
+  const existingItem = await getDoc(itemRef);
+  const openingQuantity = existingItem.exists() ? Number(existingItem.data().onHandQuantity ?? 0) : Number(item.onHandQuantity ?? 0);
+  const batch = writeBatch(firestore);
+  batch.set(itemRef, {
+    ...item, onHandQuantity: openingQuantity, reorderLevel: item.reorderLevel ?? 0,
     name: item.name.trim(), updatedBy: adminId,
     updatedAt: new Date().toISOString(), serverUpdatedAt: serverTimestamp(),
   });
+  if (!existingItem.exists() && openingQuantity > 0) {
+    const movementRef = doc(collection(firestore, "stockMovements"));
+    const unitCostCents = item.purchasePriceCents / item.purchaseQuantity;
+    batch.set(movementRef, {
+      type: "manual_adjustment", itemId: item.id, itemName: item.name.trim(),
+      quantityDelta: openingQuantity, quantityBefore: 0, quantityAfter: openingQuantity,
+      unit: item.purchaseUnit, totalCostCents: Math.round(openingQuantity * unitCostCents),
+      createdBy: adminId, serverCreatedAt: serverTimestamp(),
+    });
+  }
+  await batch.commit();
   const [itemSnapshot, productSnapshot] = await Promise.all([
     getDocs(collection(firestore, "costItems")),
     getDocs(collection(firestore, "products")),
