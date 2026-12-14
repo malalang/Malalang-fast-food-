@@ -20,7 +20,7 @@ export interface SaleSummary {
   grossProfit: number;
 }
 
-export function calculateRecipeCost(recipe: RecipeLine[], items: Pick<InventoryItem, "id" | "purchaseQuantity" | "purchaseUnit" | "purchasePriceCents">[]): number {
+export function calculateRecipeCost(recipe: RecipeLine[], items: Pick<InventoryItem, "id" | "name" | "purchaseQuantity" | "purchaseUnit" | "purchasePriceCents">[]): number {
   return recipe.reduce((total, line) => {
     const item = items.find((candidate) => candidate.id === line.itemId);
     if (!item) throw new Error(`Recipe item "${line.itemId}" no longer exists.`);
