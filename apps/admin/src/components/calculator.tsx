@@ -1,5 +1,6 @@
 "use client";
 
+import { calculateRecipeCost } from "@fast-food/business";
 import { deleteCostItem, saveCostItem, saveProduct, watchAuth, watchCostItems, watchProducts, type AuthSession, type CatalogProduct, type CostItem, type CostItemInput } from "@fast-food/firebase";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
@@ -54,10 +55,7 @@ export function CalculatorScreen() {
     const calculate=(productId:string,legacyKey:"smallUsage"|"mediumUsage"|"largeUsage")=>{
       const product=products.find(item=>item.id===productId);
       if(product?.recipeItems?.length){
-        return product.recipeItems.reduce((sum,line)=>{
-          const item=items.find(candidate=>candidate.id===line.itemId);
-          return sum+(item&&item.purchaseQuantity>0?item.purchasePriceCents/item.purchaseQuantity*line.quantity:0);
-        },0);
+        return calculateRecipeCost(product.recipeItems,items);
       }
       return items.reduce((sum,item)=>sum+item.purchasePriceCents/Math.max(item.purchaseQuantity,0.000001)*item[legacyKey],0);
     };
