@@ -9,6 +9,7 @@ const money = (value: number) => new Intl.NumberFormat("en-ZA", { style: "curren
 const sections = [
   { href: "/products", title: "Products", description: "Create, edit and manage the chips menu catalogue.", status: "Manage catalogue" },
   { href: "/pricing", title: "Prices & margins", description: "Update selling prices and estimated unit costs.", status: "Manage prices" },
+  { href: "/calculator", title: "Financial calculator", description: "Calculate ingredient costs, serving margins and projected profit.", status: "Calculate costs" },
   { href: "/stock", title: "Stock management", description: "Track potatoes, sauces, oil and packaging quantities.", status: "Manage stock" },
   { href: "/expenses", title: "Expenses", description: "Review operating expenses and supplier purchases.", status: "Manage expenses" },
   { href: "/reports", title: "Reports & analytics", description: "Review daily, weekly and monthly business performance.", status: "View reports" },
