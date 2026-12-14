@@ -1,6 +1,6 @@
 "use client";
 
-import { adjustStock, migrateLegacyStockToCostItems, saveCostItem, watchAuth, watchCostItems, type AuthSession, type CostItem, type CostItemInput } from "@fast-food/firebase";
+import { adjustStock, migrateLegacyStockToCostItems, saveCostItem, watchAuth, watchCostItems, watchStockMovements, type AuthSession, type CostItem, type CostItemInput, type StockMovement } from "@fast-food/firebase";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
@@ -14,6 +14,7 @@ export function ItemsScreen(){
   const [session,setSession]=useState<AuthSession|null>(null);
   const [authLoading,setAuthLoading]=useState(true);
   const [items,setItems]=useState<CostItem[]>([]);
+  const [movements,setMovements]=useState<StockMovement[]>([]);
   const [loading,setLoading]=useState(true);
   const [error,setError]=useState("");
   const [notice,setNotice]=useState("");
@@ -24,7 +25,9 @@ export function ItemsScreen(){
   useEffect(()=>watchAuth((next,pending)=>{setSession(next);setAuthLoading(pending)}),[]);
   useEffect(()=>{
     if(session?.role!=="admin"){setLoading(false);return}
-    return watchCostItems(next=>{setItems(next);setLoading(false)},reason=>{setError(reason.message);setLoading(false)});
+    const stopItems=watchCostItems(next=>{setItems(next);setLoading(false)},reason=>{setError(reason.message);setLoading(false)});
+    const stopMovements=watchStockMovements(setMovements,reason=>setError(reason.message));
+    return ()=>{stopItems();stopMovements()};
   },[session]);
   const low=items.filter(item=>(item.onHandQuantity??0)<=(item.reorderLevel??0));
   const stockValue=items.reduce((sum,item)=>sum+(item.onHandQuantity??0)*(item.purchasePriceCents/item.purchaseQuantity),0);
@@ -70,6 +73,10 @@ export function ItemsScreen(){
         <button disabled={saving} className="w-full rounded-xl bg-orange-600 px-4 py-3 text-sm font-bold text-white disabled:opacity-50">{saving?"Saving…":editing?"Save item":"Add item to catalogue"}</button>
         <p className="text-xs leading-5 text-slate-500">Example: Cooking oil · 5 L · R150.00 gives R30.00 per litre. Product recipes will use this cost.</p>
       </form>
+    </section>
+    <section className="mt-7 overflow-hidden rounded-2xl border bg-white">
+      <div className="border-b px-5 py-4"><h2 className="font-bold">Stock movement history</h2><p className="mt-1 text-xs text-slate-500">Recent sales deductions and administrator adjustments.</p></div>
+      {movements.length===0?<p className="p-6 text-sm text-slate-500">No stock movements recorded yet. Sales using recipes and manual adjustments will appear here.</p>:<div className="divide-y">{movements.map(movement=><article key={movement.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4"><div><p className="font-semibold">{movement.itemName}</p><p className="mt-1 text-xs text-slate-500">{movement.type==="sale_consumption"?"Sale consumption":"Manual stock adjustment"} · {movement.serverCreatedAt?.toDate().toLocaleString("en-ZA")??"Just recorded"}</p>{movement.saleId&&<p className="mt-1 text-[11px] text-slate-400">Sale {movement.saleId}</p>}</div><div className="text-right"><p className={movement.quantityDelta<0?"font-bold text-red-700":"font-bold text-emerald-700"}>{movement.quantityDelta>0?"+":""}{Number(movement.quantityDelta.toFixed(4))} {movement.unit}</p><p className="text-xs text-slate-500">{movement.quantityBefore} → {movement.quantityAfter} {movement.unit}</p></div></article>)}</div>}
     </section>
   </div></main>;
 }
