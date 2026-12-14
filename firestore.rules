@@ -130,9 +130,22 @@ service cloud.firestore {
 
     match /stockMovements/{movementId} {
       allow read: if hasRole('admin');
-      // Only the trusted recordSale function and admin stock-adjustment
-      // transaction write audit entries through the Admin SDK.
-      allow create, update, delete: if false;
+      // Sale-consumption entries are written by the trusted Admin SDK function.
+      // Administrators may add manual adjustment entries; entries are immutable.
+      allow create: if hasRole('admin')
+        && request.resource.data.type == 'manual_adjustment'
+        && request.resource.data.itemId is string
+        && request.resource.data.itemName is string
+        && request.resource.data.quantityDelta is number
+        && request.resource.data.quantityDelta != 0
+        && request.resource.data.quantityBefore is number
+        && request.resource.data.quantityAfter is number
+        && request.resource.data.quantityAfter >= 0
+        && request.resource.data.unit is string
+        && request.resource.data.totalCostCents is int
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.serverCreatedAt == request.time;
+      allow update, delete: if false;
     }
 
     match /{document=**} {
