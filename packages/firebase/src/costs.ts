@@ -109,3 +109,36 @@ export async function deleteCostItem(id: string): Promise<void> {
   if (usedBy) throw new Error(`This item is used by product "${usedBy.data().name}". Remove it from that product's recipe first.`);
   await deleteDoc(doc(firestore, "costItems", id));
 }
+
+export async function migrateLegacyStockToCostItems(adminId: string): Promise<number> {
+  const firestore = db();
+  const [legacySnapshot, itemSnapshot] = await Promise.all([
+    getDocs(collection(firestore, "stock")),
+    getDocs(collection(firestore, "costItems")),
+  ]);
+  const existing = new Set(itemSnapshot.docs.map(snapshot => snapshot.id));
+  const batch = writeBatch(firestore);
+  let migrated = 0;
+  for (const snapshot of legacySnapshot.docs) {
+    const legacy = snapshot.data();
+    const name = String(legacy.name ?? "Inventory item").trim();
+    const baseId = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    const id = (baseId.length >= 2 ? baseId : `legacy-${snapshot.id}`).slice(0, 48);
+    if (existing.has(id)) continue;
+    const unit = String(legacy.unit ?? "each");
+    batch.set(doc(firestore, "costItems", id), {
+      id, name, category: String(legacy.category ?? "Other"),
+      purchaseQuantity: 1, purchaseUnit: unit,
+      purchasePriceCents: Math.max(0, Math.round(Number(legacy.unitCostCents ?? 0))),
+      onHandQuantity: Math.max(0, Number(legacy.quantity ?? 0)),
+      reorderLevel: Math.max(0, Number(legacy.reorderLevel ?? 0)),
+      smallUsage: 0, mediumUsage: 0, largeUsage: 0,
+      updatedBy: adminId, updatedAt: new Date().toISOString(),
+      serverUpdatedAt: serverTimestamp(),
+    });
+    existing.add(id);
+    migrated += 1;
+  }
+  if (migrated) await batch.commit();
+  return migrated;
+}
