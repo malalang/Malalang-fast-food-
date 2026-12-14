@@ -48,3 +48,5 @@ export interface Expense {
   category: string;
   createdAt: string;
 }
+
+export type * from "./domain";
