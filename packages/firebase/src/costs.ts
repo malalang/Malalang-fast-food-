@@ -103,7 +103,7 @@ export async function saveCostItem(item: CostItemInput, adminId: string): Promis
     getDocs(collection(firestore, "products")),
   ]);
   const items = new Map(itemSnapshot.docs.map(snapshot => [snapshot.id, snapshot.data()]));
-  const batch = writeBatch(firestore);
+  const costingBatch = writeBatch(firestore);
   let changed = 0;
   for (const productDoc of productSnapshot.docs) {
     const recipe = productDoc.data().recipeItems;
@@ -113,13 +113,13 @@ export async function saveCostItem(item: CostItemInput, adminId: string): Promis
       if (!source || source.purchaseUnit !== line.unit || !(Number(source.purchaseQuantity) > 0)) return total;
       return total + Number(source.purchasePriceCents) / Number(source.purchaseQuantity) * Number(line.quantity);
     }, 0);
-    batch.update(productDoc.ref, {
+    costingBatch.update(productDoc.ref, {
       unitCostCents: Math.round(unitCostCents), updatedBy: adminId,
       updatedAt: new Date().toISOString(), serverUpdatedAt: serverTimestamp(),
     });
     changed += 1;
   }
-  if (changed) await batch.commit();
+  if (changed) await costingBatch.commit();
 }
 export async function adjustStock(itemId: string, quantityChange: number, adminId: string): Promise<void> {
   if (!Number.isFinite(quantityChange) || quantityChange === 0) throw new Error("Enter a non-zero stock adjustment.");
