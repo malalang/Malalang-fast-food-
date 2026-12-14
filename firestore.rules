@@ -122,33 +122,17 @@ service cloud.firestore {
       allow read: if isStaffOrAdmin()
         && (resource.data.createdBy == request.auth.uid || hasRole('admin'));
 
-      allow create: if isStaffOrAdmin()
-        && request.resource.data.createdBy == request.auth.uid
-        && request.resource.data.productId is string
-        && exists(/databases/$(database)/documents/products/$(request.resource.data.productId))
-        && get(/databases/$(database)/documents/products/$(request.resource.data.productId)).data.isActive == true
-        && request.resource.data.quantity is int
-        && request.resource.data.quantity > 0
-        && request.resource.data.quantity <= 500
-        && request.resource.data.total is number
-        && request.resource.data.total >= 0
-        && request.resource.data.total == (
-          get(/databases/$(database)/documents/products/$(request.resource.data.productId)).data.sellingPriceCents
-          * request.resource.data.quantity / 100
-        )
-        && request.resource.data.profit is number
-        && request.resource.data.profit == (
-          (get(/databases/$(database)/documents/products/$(request.resource.data.productId)).data.sellingPriceCents
-          - get(/databases/$(database)/documents/products/$(request.resource.data.productId)).data.unitCostCents)
-          * request.resource.data.quantity / 100
-        )
-        && request.resource.data.createdAt is string
-        && request.resource.data.serverCreatedAt == request.time
-        && request.resource.data.keys().hasOnly([
-          'productId', 'quantity', 'total', 'profit', 'createdAt', 'createdBy', 'serverCreatedAt'
-        ]);
-
+      // Sale creation and inventory deductions are committed together by the
+      // recordSale callable using the Admin SDK. Clients cannot write either.
+      allow create: if false;
       allow update, delete: if hasRole('admin');
+    }
+
+    match /stockMovements/{movementId} {
+      allow read: if hasRole('admin');
+      // Only the trusted recordSale function and admin stock-adjustment
+      // transaction write audit entries through the Admin SDK.
+      allow create, update, delete: if false;
     }
 
     match /{document=**} {
