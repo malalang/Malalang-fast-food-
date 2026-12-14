@@ -73,7 +73,8 @@ export function CalculatorScreen() {
   async function saveItem(event:React.FormEvent<HTMLFormElement>){
     event.preventDefault();if(!session)return;setSaving(true);setError("");setNotice("");
     try{
-      const current=items.find(existing=>existing.id===(editing??slug(draft.name)));\n      const item:CostItemInput={id:editing??slug(draft.name),name:draft.name.trim(),category:draft.category,purchaseQuantity:Number(draft.purchaseQuantity),purchaseUnit:draft.purchaseUnit,purchasePriceCents:Math.round(Number(draft.purchasePrice)*100),onHandQuantity:current?.onHandQuantity??0,reorderLevel:current?.reorderLevel??0,smallUsage:Number(draft.smallUsage),mediumUsage:Number(draft.mediumUsage),largeUsage:Number(draft.largeUsage)};
+      const current=items.find(existing=>existing.id===(editing??slug(draft.name)));
+      const item:CostItemInput={id:editing??slug(draft.name),name:draft.name.trim(),category:draft.category,purchaseQuantity:Number(draft.purchaseQuantity),purchaseUnit:draft.purchaseUnit,purchasePriceCents:Math.round(Number(draft.purchasePrice)*100),onHandQuantity:current?.onHandQuantity??0,reorderLevel:current?.reorderLevel??0,smallUsage:Number(draft.smallUsage),mediumUsage:Number(draft.mediumUsage),largeUsage:Number(draft.largeUsage)};
       await saveCostItem(item,session.user.uid);setDraft(emptyDraft);setEditing(null);setNotice("Cost item saved. Your estimates have been recalculated.");
     }catch(e){setError(e instanceof Error?e.message:"Could not save cost item.")}finally{setSaving(false)}
   }
