@@ -33,12 +33,13 @@ service cloud.firestore {
         && request.resource.data.sellingPriceCents >= 0
         && request.resource.data.unitCostCents is int
         && request.resource.data.unitCostCents >= 0
+        && (!request.resource.data.keys().hasAny(['recipeItems']) || request.resource.data.recipeItems is list)
         && request.resource.data.isActive is bool
         && request.resource.data.updatedBy == request.auth.uid
         && request.resource.data.serverUpdatedAt == request.time
         && request.resource.data.keys().hasOnly([
           'id', 'name', 'description', 'portionGrams', 'sellingPriceCents',
-          'unitCostCents', 'isActive', 'updatedBy', 'updatedAt', 'serverUpdatedAt'
+          'unitCostCents', 'recipeItems', 'isActive', 'updatedBy', 'updatedAt', 'serverUpdatedAt'
         ]);
       allow delete: if hasRole('admin');
     }
@@ -80,6 +81,8 @@ service cloud.firestore {
         && request.resource.data.purchaseUnit.size() > 0
         && request.resource.data.purchasePriceCents is int
         && request.resource.data.purchasePriceCents >= 0
+        && (!request.resource.data.keys().hasAny(['onHandQuantity']) || (request.resource.data.onHandQuantity is number && request.resource.data.onHandQuantity >= 0))
+        && (!request.resource.data.keys().hasAny(['reorderLevel']) || (request.resource.data.reorderLevel is number && request.resource.data.reorderLevel >= 0))
         && request.resource.data.smallUsage is number
         && request.resource.data.smallUsage >= 0
         && request.resource.data.mediumUsage is number
@@ -90,7 +93,7 @@ service cloud.firestore {
         && request.resource.data.serverUpdatedAt == request.time
         && request.resource.data.keys().hasOnly([
           'id', 'name', 'category', 'purchaseQuantity', 'purchaseUnit',
-          'purchasePriceCents', 'smallUsage', 'mediumUsage', 'largeUsage',
+          'purchasePriceCents', 'onHandQuantity', 'reorderLevel', 'smallUsage', 'mediumUsage', 'largeUsage',
           'updatedBy', 'updatedAt', 'serverUpdatedAt'
         ]);
       allow delete: if hasRole('admin');
