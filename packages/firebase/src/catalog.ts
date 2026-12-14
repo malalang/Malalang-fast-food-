@@ -8,6 +8,7 @@ import {
   setDoc,
   type Unsubscribe,
 } from "firebase/firestore";
+import { httpsCallable } from "firebase/functions";
 import type { Product } from "@fast-food/contracts";
 import { getFirebaseServices } from "./index";
 
@@ -77,29 +78,25 @@ function validateProduct(product: ProductInput): void {
 
 export async function createSale(
   input: { productId: string; quantity: number },
-  userId: string,
-): Promise<void> {
+  _userId: string,
+): Promise<{ saleId: string; stockItemsDeducted: number; alreadyRecorded: boolean }> {
   const firebase = getFirebaseServices();
   if (!firebase) throw new Error("Firebase is not configured.");
   if (!Number.isInteger(input.quantity) || input.quantity < 1 || input.quantity > 500) {
     throw new Error("Quantity must be between 1 and 500.");
   }
 
-  const { getDoc, addDoc } = await import("firebase/firestore");
-  const productSnapshot = await getDoc(doc(firebase.db, "products", input.productId));
-  if (!productSnapshot.exists()) throw new Error("This menu item is no longer available.");
-  const product = productSnapshot.data() as CatalogProduct;
-  if (!product.isActive) throw new Error("This menu item is currently unavailable.");
+  const requestId = doc(collection(firebase.db, "sales")).id;
+  const recordSale = httpsCallable<
+    { productId: string; quantity: number; requestId: string },
+    { saleId: string; stockItemsDeducted: number; alreadyRecorded: boolean }
+  >(firebase.functions, "recordSale");
 
-  const total = (product.sellingPriceCents * input.quantity) / 100;
-  const profit = ((product.sellingPriceCents - product.unitCostCents) * input.quantity) / 100;
-  await addDoc(collection(firebase.db, "sales"), {
-    productId: input.productId,
-    quantity: input.quantity,
-    total,
-    profit,
-    createdBy: userId,
-    createdAt: new Date().toISOString(),
-    serverCreatedAt: serverTimestamp(),
-  });
+  try {
+    const result = await recordSale({ ...input, requestId });
+    return result.data;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Could not record this sale.";
+    throw new Error(message.replace(/^functions\\//, ""));
+  }
 }
