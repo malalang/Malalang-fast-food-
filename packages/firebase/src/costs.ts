@@ -175,16 +175,27 @@ export async function migrateLegacyStockToCostItems(adminId: string): Promise<nu
     const id = (baseId.length >= 2 ? baseId : `legacy-${snapshot.id}`).slice(0, 48);
     if (existing.has(id)) continue;
     const unit = String(legacy.unit ?? "each");
+    const quantity = Math.max(0, Number(legacy.quantity ?? 0));
+    const unitCostCents = Math.max(0, Math.round(Number(legacy.unitCostCents ?? 0)));
     batch.set(doc(firestore, "costItems", id), {
       id, name, category: String(legacy.category ?? "Other"),
       purchaseQuantity: 1, purchaseUnit: unit,
-      purchasePriceCents: Math.max(0, Math.round(Number(legacy.unitCostCents ?? 0))),
-      onHandQuantity: Math.max(0, Number(legacy.quantity ?? 0)),
+      purchasePriceCents: unitCostCents,
+      onHandQuantity: quantity,
       reorderLevel: Math.max(0, Number(legacy.reorderLevel ?? 0)),
       smallUsage: 0, mediumUsage: 0, largeUsage: 0,
       updatedBy: adminId, updatedAt: new Date().toISOString(),
       serverUpdatedAt: serverTimestamp(),
     });
+    if (quantity > 0) {
+      const movementRef = doc(collection(firestore, "stockMovements"));
+      batch.set(movementRef, {
+        type: "manual_adjustment", itemId: id, itemName: name,
+        quantityDelta: quantity, quantityBefore: 0, quantityAfter: quantity,
+        unit, totalCostCents: Math.round(quantity * unitCostCents),
+        createdBy: adminId, serverCreatedAt: serverTimestamp(),
+      });
+    }
     existing.add(id);
     migrated += 1;
   }
