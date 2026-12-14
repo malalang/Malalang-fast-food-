@@ -12,6 +12,7 @@ import type { UserRole } from "./auth";
 export interface SaleRecord {
   id: string;
   productId: string;
+  productName?: string;
   quantity: number;
   total: number;
   profit: number;
