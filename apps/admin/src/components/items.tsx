@@ -1,6 +1,6 @@
 "use client";
 
-import { adjustStock, saveCostItem, watchAuth, watchCostItems, type AuthSession, type CostItem, type CostItemInput } from "@fast-food/firebase";
+import { adjustStock, migrateLegacyStockToCostItems, saveCostItem, watchAuth, watchCostItems, type AuthSession, type CostItem, type CostItemInput } from "@fast-food/firebase";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
@@ -16,6 +16,7 @@ export function ItemsScreen(){
   const [items,setItems]=useState<CostItem[]>([]);
   const [loading,setLoading]=useState(true);
   const [error,setError]=useState("");
+  const [notice,setNotice]=useState("");
   const [draft,setDraft]=useState<Draft>(empty);
   const [editing,setEditing]=useState<string|null>(null);
   const [saving,setSaving]=useState(false);
@@ -40,6 +41,7 @@ export function ItemsScreen(){
       await saveCostItem(item,session.user.uid);setDraft(empty);setEditing(null);
     }catch(reason){setError(reason instanceof Error?reason.message:"Could not save item")}finally{setSaving(false)}
   }
+  async function migrate(){if(!session)return;setSaving(true);setError("");setNotice("");try{const count=await migrateLegacyStockToCostItems(session.user.uid);setNotice(count?`Imported ${count} existing stock item(s) into the shared catalogue.`:"No new legacy stock records needed importing.");}catch(reason){setError(reason instanceof Error?reason.message:"Could not migrate stock records")}finally{setSaving(false)}}
   async function adjust(item:CostItem){
     if(!session)return;
     const amount=Number(adjustments[item.id]??0);setError("");
@@ -52,6 +54,8 @@ export function ItemsScreen(){
     <Link href="/" className="text-sm font-semibold text-orange-700">← Administration</Link>
     <header className="mt-5"><p className="text-xs font-bold uppercase tracking-[.2em] text-orange-600">Malalang Fast Food · Shared catalogue</p><h1 className="mt-2 text-3xl font-black">Items & stock</h1><p className="mt-2 text-sm text-slate-500">Create each ingredient, consumable or packaging item once. Its purchase price is shared by recipes, margins, the calculator and inventory.</p></header>
     {error&&<p role="alert" className="mt-5 rounded-xl border border-red-200 bg-white p-4 text-sm text-red-700">{error}</p>}
+    {notice&&<p role="status" className="mt-5 rounded-xl border border-emerald-200 bg-white p-4 text-sm text-emerald-700">{notice}</p>}
+    <div className="mt-5 flex justify-end"><button type="button" disabled={saving} onClick={()=>void migrate()} className="rounded-xl border bg-white px-4 py-2 text-xs font-bold disabled:opacity-50">Import existing stock records</button></div>
     <section className="mt-7 grid gap-4 sm:grid-cols-3"><article className="rounded-2xl border bg-white p-5"><p className="text-sm text-slate-500">Catalogue items</p><p className="mt-2 text-2xl font-black">{items.length}</p></article><article className="rounded-2xl border bg-white p-5"><p className="text-sm text-slate-500">Low stock</p><p className="mt-2 text-2xl font-black">{low.length}</p></article><article className="rounded-2xl border bg-white p-5"><p className="text-sm text-slate-500">Stock value at latest cost</p><p className="mt-2 text-2xl font-black">{money(Math.round(stockValue))}</p></article></section>
     <section className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
       <div className="overflow-hidden rounded-2xl border bg-white"><div className="border-b px-5 py-4"><h2 className="font-bold">Shared item catalogue</h2><p className="mt-1 text-xs text-slate-500">Latest purchase price per {items[0]?.purchaseUnit??"unit"} is used in product costing.</p></div>
