@@ -89,7 +89,7 @@ export function ProductEditorScreen({ productId }: { productId?: string }) {
     setId(existing.id); setName(existing.name); setDescription(existing.description ?? "");
     setPortionGrams(String(existing.portionGrams)); setPrice((existing.sellingPriceCents / 100).toFixed(2));
     setCost((existing.unitCostCents / 100).toFixed(2)); setActive(existing.isActive);
-    setRecipeUsage(Object.fromEntries((existing.recipeItems ?? []).map((line) => [line.itemId, String(line.quantity)]));
+    setRecipeUsage(Object.fromEntries((existing.recipeItems ?? []).map((line) => [line.itemId, String(line.quantity)])));
   }, [existing]);
   useEffect(() => { if (!productId && name) setId(slug(name)); }, [name, productId]);
   async function submit(event: React.FormEvent<HTMLFormElement>) {
