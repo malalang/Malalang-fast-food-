@@ -97,6 +97,6 @@ export async function createSale(
     return result.data;
   } catch (error) {
     const message = error instanceof Error ? error.message : "Could not record this sale.";
-    throw new Error(message.replace(/^functions\\//, ""));
+    throw new Error(message.replace("functions/", ""));
   }
 }
