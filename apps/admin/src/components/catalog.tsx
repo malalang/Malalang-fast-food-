@@ -1,5 +1,6 @@
 "use client";
 
+import { calculateRecipeCost } from "@fast-food/business";
 import { saveProduct, seedStarterProducts, watchAuth, watchCostItems, watchProducts, type AuthSession, type CatalogProduct, type CostItem } from "@fast-food/firebase";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -97,7 +98,7 @@ export function ProductEditorScreen({ productId }: { productId?: string }) {
     setSaving(true); setError(""); setNotice("");
     try {
       const recipeItems = Object.entries(recipeUsage).filter(([, quantity]) => Number(quantity) > 0).map(([itemId, quantity]) => ({ itemId, quantity: Number(quantity), unit: costItems.find((item) => item.id === itemId)?.purchaseUnit ?? "" }));
-      const recipeCostCents = recipeItems.reduce((total, line) => { const item = costItems.find((candidate) => candidate.id === line.itemId); return total + (item ? item.purchasePriceCents / item.purchaseQuantity * line.quantity : 0); }, 0);
+      const recipeCostCents = calculateRecipeCost(recipeItems, costItems);
       await saveProduct({ id, name: name.trim(), description: description.trim(), portionGrams: Number(portionGrams), sellingPriceCents: Math.round(Number(price) * 100), unitCostCents: recipeItems.length ? Math.round(recipeCostCents) : Math.round(Number(cost) * 100), recipeItems, isActive: active }, session.user.uid);
       setNotice("Product saved. The client menu will update automatically.");
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Could not save product."); }
