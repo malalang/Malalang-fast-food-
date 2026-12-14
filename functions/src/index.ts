@@ -1,5 +1,5 @@
 import { initializeApp } from "firebase-admin/app";
-import { FieldValue, getFirestore } from "firebase-admin/firestore";
+import { FieldValue, getFirestore, type DocumentReference } from "firebase-admin/firestore";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 
 initializeApp();
@@ -76,7 +76,7 @@ export const recordSale = onCall({ region: REGION, maxInstances: 20 }, async (re
     const itemRefs = [...requirements.keys()].map((id) => db.collection("costItems").doc(id));
     const itemSnapshots = await Promise.all(itemRefs.map((ref) => transaction.get(ref)));
     const deductions: Array<{
-      ref: FirebaseFirestore.DocumentReference;
+      ref: DocumentReference;
       id: string;
       name: string;
       unit: string;
