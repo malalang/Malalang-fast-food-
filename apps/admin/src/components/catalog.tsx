@@ -1,6 +1,6 @@
 "use client";
 
-import { saveProduct, seedStarterProducts, watchAuth, watchProducts, type AuthSession, type CatalogProduct } from "@fast-food/firebase";
+import { saveProduct, seedStarterProducts, watchAuth, watchCostItems, watchProducts, type AuthSession, type CatalogProduct, type CostItem } from "@fast-food/firebase";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
@@ -78,18 +78,27 @@ export function ProductEditorScreen({ productId }: { productId?: string }) {
   const [active, setActive] = useState(true);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState("");
+  const [costItems, setCostItems] = useState<CostItem[]>([]);
+  const [recipeUsage, setRecipeUsage] = useState<Record<string, string>>({});
+  useEffect(() => {
+    if (session?.role !== "admin") return;
+    return watchCostItems(setCostItems, (reason) => setError(reason.message));
+  }, [session]);
   useEffect(() => {
     if (!existing) return;
     setId(existing.id); setName(existing.name); setDescription(existing.description ?? "");
     setPortionGrams(String(existing.portionGrams)); setPrice((existing.sellingPriceCents / 100).toFixed(2));
     setCost((existing.unitCostCents / 100).toFixed(2)); setActive(existing.isActive);
+    setRecipeUsage(Object.fromEntries((existing.recipeItems ?? []).map((line) => [line.itemId, String(line.quantity)]));
   }, [existing]);
   useEffect(() => { if (!productId && name) setId(slug(name)); }, [name, productId]);
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault(); if (!session) return;
     setSaving(true); setError(""); setNotice("");
     try {
-      await saveProduct({ id, name: name.trim(), description: description.trim(), portionGrams: Number(portionGrams), sellingPriceCents: Math.round(Number(price) * 100), unitCostCents: Math.round(Number(cost) * 100), isActive: active }, session.user.uid);
+      const recipeItems = Object.entries(recipeUsage).filter(([, quantity]) => Number(quantity) > 0).map(([itemId, quantity]) => ({ itemId, quantity: Number(quantity), unit: costItems.find((item) => item.id === itemId)?.purchaseUnit ?? "" }));
+      const recipeCostCents = recipeItems.reduce((total, line) => { const item = costItems.find((candidate) => candidate.id === line.itemId); return total + (item ? item.purchasePriceCents / item.purchaseQuantity * line.quantity : 0); }, 0);
+      await saveProduct({ id, name: name.trim(), description: description.trim(), portionGrams: Number(portionGrams), sellingPriceCents: Math.round(Number(price) * 100), unitCostCents: recipeItems.length ? Math.round(recipeCostCents) : Math.round(Number(cost) * 100), recipeItems, isActive: active }, session.user.uid);
       setNotice("Product saved. The client menu will update automatically.");
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Could not save product."); }
     finally { setSaving(false); }
@@ -101,6 +110,11 @@ export function ProductEditorScreen({ productId }: { productId?: string }) {
       <div className="grid gap-5 sm:grid-cols-2"><label className="text-sm font-semibold">Product name<input required value={name} onChange={(e) => setName(e.target.value)} className="mt-2 w-full rounded-xl border px-3 py-3 font-normal" /></label><label className="text-sm font-semibold">Product ID<input required disabled={Boolean(productId)} value={id} onChange={(e) => setId(slug(e.target.value))} className="mt-2 w-full rounded-xl border px-3 py-3 font-mono text-sm font-normal disabled:bg-slate-50" /><span className="mt-1 block text-xs font-normal text-slate-500">Unique lowercase ID, generated from the product name.</span></label></div>
       <label className="block text-sm font-semibold">Description<textarea rows={3} value={description} onChange={(e) => setDescription(e.target.value)} className="mt-2 w-full rounded-xl border px-3 py-3 font-normal" /></label>
       <div className="grid gap-5 sm:grid-cols-3"><label className="text-sm font-semibold">Portion size (g)<input required type="number" min="1" value={portionGrams} onChange={(e) => setPortionGrams(e.target.value)} className="mt-2 w-full rounded-xl border px-3 py-3 font-normal" /></label><label className="text-sm font-semibold">Selling price (R)<input required type="number" min="0" step="0.01" value={price} onChange={(e) => setPrice(e.target.value)} className="mt-2 w-full rounded-xl border px-3 py-3 font-normal" /></label><label className="text-sm font-semibold">Estimated unit cost (R)<input required type="number" min="0" step="0.01" value={cost} onChange={(e) => setCost(e.target.value)} className="mt-2 w-full rounded-xl border px-3 py-3 font-normal" /></label></div>
+      <section className="rounded-xl border border-slate-200 bg-slate-50 p-4"><div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="font-bold">Product ingredients & materials</h3><p className="mt-1 text-xs text-slate-500">Choose items from the shared catalogue and enter the quantity used per serving in that item's purchase unit.</p></div><Link href="/stock" className="text-xs font-bold text-orange-700 underline">Manage items & stock</Link></div>
+        {costItems.length===0?<p className="mt-4 text-sm text-slate-500">No shared items yet. Add potatoes, cooking oil, sauces or packaging in Items & stock first.</p>:<div className="mt-4 divide-y divide-slate-200">{costItems.map((item)=><label key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm"><span><span className="font-semibold">{item.name}</span><span className="ml-2 text-xs text-slate-500">{money(Math.round(item.purchasePriceCents/item.purchaseQuantity))}/{item.purchaseUnit}</span></span><span className="flex items-center gap-2"><input aria-label={item.name+" quantity per serving"} type="number" min="0" step="any" value={recipeUsage[item.id]??"0"} onChange={(event)=>setRecipeUsage(current=>({...current,[item.id]:event.target.value}))} className="w-28 rounded-lg border px-3 py-2 text-right" /><span className="w-10 text-xs text-slate-500">{item.purchaseUnit}</span></span></label>)}</div>}
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-3"><span className="text-sm font-semibold">Recipe cost per serving</span><strong className="text-lg">{money(Math.round(costItems.reduce((total,item)=>total+(item.purchasePriceCents/item.purchaseQuantity)*Number(recipeUsage[item.id]??0),0)))}</strong></div>
+        <p className="mt-2 text-xs text-slate-500">When at least one item is selected, this recipe total becomes the product's unit cost. Update purchase prices in the shared item catalogue to recalculate margins.</p>
+      </section>
       <label className="flex items-center gap-3 text-sm font-semibold"><input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} className="h-4 w-4 accent-orange-600" />Available on the client menu</label>
       <div className="flex flex-wrap items-center gap-3"><button disabled={saving} className="rounded-xl bg-orange-600 px-5 py-3 text-sm font-bold text-white disabled:opacity-50">{saving ? "Saving…" : "Save product"}</button><Link href="/products" className="rounded-xl border px-5 py-3 text-sm font-bold">Back to products</Link></div>
       {notice && <p role="status" className="text-sm font-semibold text-emerald-700">{notice}</p>}
