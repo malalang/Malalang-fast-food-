@@ -2,6 +2,7 @@ import { getApp, getApps, initializeApp, type FirebaseApp } from "firebase/app";
 import { getAuth, type Auth } from "firebase/auth";
 import { getFirestore, type Firestore } from "firebase/firestore";
 import { getStorage, type FirebaseStorage } from "firebase/storage";
+import { getFunctions, type Functions } from "firebase/functions";
 import { getAnalytics, isSupported, type Analytics } from "firebase/analytics";
 
 export interface FirebaseServices {
@@ -9,6 +10,7 @@ export interface FirebaseServices {
   auth: Auth;
   db: Firestore;
   storage: FirebaseStorage;
+  functions: Functions;
 }
 
 const firebaseConfig = {
@@ -30,7 +32,7 @@ export function getFirebaseServices(): FirebaseServices | null {
   if (!configured) return null;
   if (services) return services;
   const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
-  services = { app, auth: getAuth(app), db: getFirestore(app), storage: getStorage(app) };
+  services = { app, auth: getAuth(app), db: getFirestore(app), storage: getStorage(app), functions: getFunctions(app, "africa-south1") };
   return services;
 }
 
