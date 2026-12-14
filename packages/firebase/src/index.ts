@@ -54,4 +54,4 @@ export { createSale, saveProduct, seedStarterProducts, watchProducts, type Catal
 
 export { createExpense, createStockItem, deleteExpense, deleteStockItem, setTeamMemberRole, updateStockItem, watchExpenses, watchStock, watchTeam, type ExpenseInput, type ExpenseRecord, type StockInput, type StockItem, type TeamMember } from "./admin";
 
-export { adjustStock, deleteCostItem, migrateLegacyStockToCostItems, saveCostItem, watchCostItems, type CostItem, type CostItemInput } from "./costs";
+export { adjustStock, deleteCostItem, migrateLegacyStockToCostItems, saveCostItem, watchCostItems, watchStockMovements, type CostItem, type CostItemInput, type StockMovement } from "./costs";
