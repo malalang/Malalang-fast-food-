@@ -67,6 +67,35 @@ service cloud.firestore {
       allow delete: if hasRole('admin');
     }
 
+    match /costItems/{itemId} {
+      allow read: if hasRole('admin');
+      allow create, update: if hasRole('admin')
+        && request.resource.data.id == itemId
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.category is string
+        && request.resource.data.purchaseQuantity is number
+        && request.resource.data.purchaseQuantity > 0
+        && request.resource.data.purchaseUnit is string
+        && request.resource.data.purchaseUnit.size() > 0
+        && request.resource.data.purchasePriceCents is int
+        && request.resource.data.purchasePriceCents >= 0
+        && request.resource.data.smallUsage is number
+        && request.resource.data.smallUsage >= 0
+        && request.resource.data.mediumUsage is number
+        && request.resource.data.mediumUsage >= 0
+        && request.resource.data.largeUsage is number
+        && request.resource.data.largeUsage >= 0
+        && request.resource.data.updatedBy == request.auth.uid
+        && request.resource.data.serverUpdatedAt == request.time
+        && request.resource.data.keys().hasOnly([
+          'id', 'name', 'category', 'purchaseQuantity', 'purchaseUnit',
+          'purchasePriceCents', 'smallUsage', 'mediumUsage', 'largeUsage',
+          'updatedBy', 'updatedAt', 'serverUpdatedAt'
+        ]);
+      allow delete: if hasRole('admin');
+    }
+
     match /expenses/{expenseId} {
       allow read: if hasRole('admin');
       allow create: if hasRole('admin')
