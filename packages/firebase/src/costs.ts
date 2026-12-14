@@ -11,8 +11,8 @@ export interface CostItem {
   purchaseQuantity: number;
   purchaseUnit: string;
   purchasePriceCents: number;
-  onHandQuantity: number;
-  reorderLevel: number;
+  onHandQuantity?: number;
+  reorderLevel?: number;
   smallUsage: number;
   mediumUsage: number;
   largeUsage: number;
@@ -29,8 +29,8 @@ function validate(item: CostItemInput) {
   if (!/^[a-z0-9-]{2,48}$/.test(item.id)) throw new Error("Use a lowercase item ID with numbers or hyphens.");
   if (!item.name.trim() || !item.purchaseUnit.trim()) throw new Error("Enter an item name and purchase unit.");
   if (!Number.isFinite(item.purchaseQuantity) || item.purchaseQuantity <= 0) throw new Error("Purchase quantity must be greater than zero.");
-  if (!Number.isFinite(item.onHandQuantity) || item.onHandQuantity < 0) throw new Error("Stock quantity must be zero or more.");
-  if (!Number.isFinite(item.reorderLevel) || item.reorderLevel < 0) throw new Error("Reorder level must be zero or more.");
+  if (item.onHandQuantity !== undefined && (!Number.isFinite(item.onHandQuantity) || item.onHandQuantity < 0)) throw new Error("Stock quantity must be zero or more.");
+  if (item.reorderLevel !== undefined && (!Number.isFinite(item.reorderLevel) || item.reorderLevel < 0)) throw new Error("Reorder level must be zero or more.");
   if (!Number.isInteger(item.purchasePriceCents) || item.purchasePriceCents < 0) throw new Error("Purchase price must be zero or more.");
   for (const usage of [item.smallUsage, item.mediumUsage, item.largeUsage]) {
     if (!Number.isFinite(usage) || usage < 0) throw new Error("Usage per serving must be zero or more.");
@@ -54,7 +54,8 @@ export function watchCostItems(callback: (items: CostItem[]) => void, onError: (
 export async function saveCostItem(item: CostItemInput, adminId: string): Promise<void> {
   validate(item);
   await setDoc(doc(db(), "costItems", item.id), {
-    ...item, name: item.name.trim(), updatedBy: adminId,
+    ...item, onHandQuantity: item.onHandQuantity ?? 0, reorderLevel: item.reorderLevel ?? 0,
+    name: item.name.trim(), updatedBy: adminId,
     updatedAt: new Date().toISOString(), serverUpdatedAt: serverTimestamp(),
   });
 }
