@@ -1,10 +1,8 @@
 import {
-  addDoc,
   collection,
   onSnapshot,
   orderBy,
   query,
-  serverTimestamp,
   where,
   type Unsubscribe,
 } from "firebase/firestore";
@@ -13,29 +11,13 @@ import type { UserRole } from "./auth";
 
 export interface SaleRecord {
   id: string;
-  productId: "small" | "medium" | "large";
+  productId: string;
+  productName?: string;
   quantity: number;
   total: number;
   profit: number;
   createdAt: string;
   createdBy: string;
-}
-
-export type NewSale = Omit<SaleRecord, "id" | "createdAt" | "createdBy">;
-
-export async function createSale(input: NewSale, userId: string): Promise<void> {
-  const firebase = getFirebaseServices();
-  if (!firebase) throw new Error("Firebase is not configured.");
-  if (!Number.isInteger(input.quantity) || input.quantity < 1 || input.quantity > 500) {
-    throw new Error("Quantity must be between 1 and 500.");
-  }
-
-  await addDoc(collection(firebase.db, "sales"), {
-    ...input,
-    createdBy: userId,
-    createdAt: new Date().toISOString(),
-    serverCreatedAt: serverTimestamp(),
-  });
 }
 
 export function watchSales(
@@ -60,5 +42,5 @@ export function watchSales(
       id: item.id,
       ...(item.data() as Omit<SaleRecord, "id">),
     })));
-  }, (error) => onError(error));
+  }, onError);
 }

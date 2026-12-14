@@ -3,17 +3,11 @@
   "version": "0.0.1",
   "private": true,
   "type": "module",
-  "exports": {
-    ".": "./src/index.ts"
-  },
-  "scripts": {
-    "lint": "biome check .",
-    "typecheck": "tsc --noEmit"
-  },
+  "exports": { ".": "./src/index.ts" },
+  "scripts": { "lint": "biome check .", "typecheck": "tsc --noEmit" },
   "dependencies": {
+    "@fast-food/contracts": "workspace:*",
     "firebase": "^12.6.0"
   },
-  "devDependencies": {
-    "typescript": "^5.9.0"
-  }
+  "devDependencies": { "typescript": "^5.9.0" }
 }

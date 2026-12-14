@@ -20,24 +20,136 @@ service cloud.firestore {
       allow create, update, delete: if hasRole('admin');
     }
 
+    match /products/{productId} {
+      allow read: if isStaffOrAdmin();
+      allow create, update: if hasRole('admin')
+        && request.resource.data.id == productId
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.description is string
+        && request.resource.data.portionGrams is int
+        && request.resource.data.portionGrams > 0
+        && request.resource.data.sellingPriceCents is int
+        && request.resource.data.sellingPriceCents >= 0
+        && request.resource.data.unitCostCents is int
+        && request.resource.data.unitCostCents >= 0
+        && (!request.resource.data.keys().hasAny(['recipeItems']) || request.resource.data.recipeItems is list)
+        && request.resource.data.isActive is bool
+        && request.resource.data.updatedBy == request.auth.uid
+        && request.resource.data.serverUpdatedAt == request.time
+        && request.resource.data.keys().hasOnly([
+          'id', 'name', 'description', 'portionGrams', 'sellingPriceCents',
+          'unitCostCents', 'recipeItems', 'isActive', 'updatedBy', 'updatedAt', 'serverUpdatedAt'
+        ]);
+      allow delete: if hasRole('admin');
+    }
+
+
+    match /stock/{stockId} {
+      allow read: if hasRole('admin');
+      allow create, update: if hasRole('admin')
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.category is string
+        && request.resource.data.quantity is number
+        && request.resource.data.quantity >= 0
+        && request.resource.data.unit is string
+        && request.resource.data.unit.size() > 0
+        && request.resource.data.reorderLevel is number
+        && request.resource.data.reorderLevel >= 0
+        && request.resource.data.unitCostCents is int
+        && request.resource.data.unitCostCents >= 0
+        && request.resource.data.updatedBy == request.auth.uid
+        && request.resource.data.serverUpdatedAt == request.time
+        && request.resource.data.keys().hasOnly([
+          'name', 'category', 'quantity', 'unit', 'reorderLevel',
+          'unitCostCents', 'updatedBy', 'updatedAt', 'serverUpdatedAt'
+        ]);
+      allow delete: if hasRole('admin');
+    }
+
+    match /costItems/{itemId} {
+      allow read: if hasRole('admin');
+      allow create, update: if hasRole('admin')
+        && request.resource.data.id == itemId
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.category is string
+        && request.resource.data.purchaseQuantity is number
+        && request.resource.data.purchaseQuantity > 0
+        && request.resource.data.purchaseUnit is string
+        && request.resource.data.purchaseUnit.size() > 0
+        && request.resource.data.purchasePriceCents is int
+        && request.resource.data.purchasePriceCents >= 0
+        && (!request.resource.data.keys().hasAny(['onHandQuantity']) || (request.resource.data.onHandQuantity is number && request.resource.data.onHandQuantity >= 0))
+        && (!request.resource.data.keys().hasAny(['reorderLevel']) || (request.resource.data.reorderLevel is number && request.resource.data.reorderLevel >= 0))
+        && request.resource.data.smallUsage is number
+        && request.resource.data.smallUsage >= 0
+        && request.resource.data.mediumUsage is number
+        && request.resource.data.mediumUsage >= 0
+        && request.resource.data.largeUsage is number
+        && request.resource.data.largeUsage >= 0
+        && request.resource.data.updatedBy == request.auth.uid
+        && request.resource.data.serverUpdatedAt == request.time
+        && request.resource.data.keys().hasOnly([
+          'id', 'name', 'category', 'purchaseQuantity', 'purchaseUnit',
+          'purchasePriceCents', 'onHandQuantity', 'reorderLevel', 'smallUsage', 'mediumUsage', 'largeUsage',
+          'updatedBy', 'updatedAt', 'serverUpdatedAt'
+        ]);
+      allow delete: if hasRole('admin');
+    }
+
+    match /expenses/{expenseId} {
+      allow read: if hasRole('admin');
+      allow create: if hasRole('admin')
+        && request.resource.data.description is string
+        && request.resource.data.description.size() > 0
+        && request.resource.data.category is string
+        && request.resource.data.amountCents is int
+        && request.resource.data.amountCents > 0
+        && request.resource.data.createdAt is string
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.serverCreatedAt == request.time
+        && request.resource.data.keys().hasOnly([
+          'description', 'category', 'amountCents', 'createdAt',
+          'createdBy', 'serverCreatedAt'
+        ]);
+      allow update: if false;
+      allow delete: if hasRole('admin');
+    }
+
     match /sales/{saleId} {
       allow read: if isStaffOrAdmin()
         && (resource.data.createdBy == request.auth.uid || hasRole('admin'));
 
-      allow create: if isStaffOrAdmin()
-        && request.resource.data.createdBy == request.auth.uid
-        && request.resource.data.productId in ['small', 'medium', 'large']
-        && request.resource.data.quantity is int
-        && request.resource.data.quantity > 0
-        && request.resource.data.quantity <= 500
-        && request.resource.data.total is number
-        && request.resource.data.total >= 0
-        && request.resource.data.profit is number
-        && request.resource.data.createdAt is string
-        && request.resource.data.serverCreatedAt == request.time
-        && request.resource.data.keys().hasOnly(['productId', 'quantity', 'total', 'profit', 'createdAt', 'createdBy', 'serverCreatedAt']);
-
+      // Sale creation and inventory deductions are committed together by the
+      // recordSale callable using the Admin SDK. Clients cannot write either.
+      allow create: if false;
       allow update, delete: if hasRole('admin');
+    }
+
+    match /stockMovements/{movementId} {
+      allow read: if hasRole('admin');
+      // Sale-consumption entries are written by the trusted Admin SDK function.
+      // Administrators may add manual adjustment entries; entries are immutable.
+      allow create: if hasRole('admin')
+        && request.resource.data.type == 'manual_adjustment'
+        && request.resource.data.itemId is string
+        && request.resource.data.itemName is string
+        && request.resource.data.quantityDelta is number
+        && request.resource.data.quantityDelta != 0
+        && request.resource.data.quantityBefore is number
+        && request.resource.data.quantityAfter is number
+        && request.resource.data.quantityAfter >= 0
+        && request.resource.data.unit is string
+        && request.resource.data.totalCostCents is int
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.serverCreatedAt == request.time
+        && request.resource.data.keys().hasOnly([
+          'type', 'itemId', 'itemName', 'quantityDelta', 'quantityBefore',
+          'quantityAfter', 'unit', 'totalCostCents', 'createdBy', 'serverCreatedAt'
+        ]);
+      allow update, delete: if false;
     }
 
     match /{document=**} {
