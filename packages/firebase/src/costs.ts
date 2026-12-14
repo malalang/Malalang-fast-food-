@@ -1,6 +1,6 @@
 import {
-  collection, deleteDoc, doc, getDocs, onSnapshot, orderBy, query, runTransaction,
-  serverTimestamp, setDoc, writeBatch, type Unsubscribe,
+  collection, deleteDoc, doc, getDocs, limit, onSnapshot, orderBy, query, runTransaction,
+  serverTimestamp, setDoc, writeBatch, type Timestamp, type Unsubscribe,
 } from "firebase/firestore";
 import { getFirebaseServices } from "./index";
 
@@ -19,6 +19,21 @@ export interface CostItem {
   updatedAt?: string;
 }
 export type CostItemInput = Omit<CostItem, "updatedAt">;
+
+export interface StockMovement {
+  id: string;
+  type: "sale_consumption" | "manual_adjustment";
+  saleId?: string;
+  itemId: string;
+  itemName: string;
+  quantityDelta: number;
+  quantityBefore: number;
+  quantityAfter: number;
+  unit: string;
+  totalCostCents: number;
+  createdBy: string;
+  serverCreatedAt?: Timestamp;
+}
 
 function db() {
   const firebase = getFirebaseServices();
@@ -50,6 +65,15 @@ export function watchCostItems(callback: (items: CostItem[]) => void, onError: (
       };
     }));
   }, onError);
+}
+export function watchStockMovements(callback: (movements: StockMovement[]) => void, onError: (error: Error) => void): Unsubscribe {
+  const firebase = getFirebaseServices();
+  if (!firebase) { onError(new Error("Firebase is not configured.")); return () => undefined; }
+  return onSnapshot(
+    query(collection(firebase.db, "stockMovements"), orderBy("serverCreatedAt", "desc"), limit(40)),
+    snapshot => callback(snapshot.docs.map(item => ({ id: item.id, ...(item.data() as Omit<StockMovement, "id">) }))),
+    onError,
+  );
 }
 export async function saveCostItem(item: CostItemInput, adminId: string): Promise<void> {
   validate(item);
@@ -87,15 +111,25 @@ export async function adjustStock(itemId: string, quantityChange: number, adminI
   const firebase = getFirebaseServices();
   if (!firebase) throw new Error("Firebase is not configured.");
   const ref = doc(firebase.db, "costItems", itemId);
+  const movementRef = doc(collection(firebase.db, "stockMovements"));
   await runTransaction(firebase.db, async transaction => {
     const snapshot = await transaction.get(ref);
     if (!snapshot.exists()) throw new Error("Inventory item not found.");
-    const current = Number(snapshot.data().onHandQuantity ?? 0);
-    const next = current + quantityChange;
-    if (next < 0) throw new Error("This adjustment would make stock negative.");
+    const data = snapshot.data();
+    const current = Number(data.onHandQuantity ?? 0);
+    const next = Math.round((current + quantityChange) * 1_000_000) / 1_000_000;
+    if (next < -0.000001) throw new Error("This adjustment would make stock negative.");
+    const after = Math.max(0, next);
+    const unitCostCents = Number(data.purchasePriceCents) / Number(data.purchaseQuantity);
     transaction.update(ref, {
-      onHandQuantity: next, updatedBy: adminId,
+      onHandQuantity: after, updatedBy: adminId,
       updatedAt: new Date().toISOString(), serverUpdatedAt: serverTimestamp(),
+    });
+    transaction.set(movementRef, {
+      type: "manual_adjustment", itemId, itemName: String(data.name),
+      quantityDelta: quantityChange, quantityBefore: current, quantityAfter: after,
+      unit: String(data.purchaseUnit), totalCostCents: Math.round(Math.abs(quantityChange) * unitCostCents),
+      createdBy: adminId, serverCreatedAt: serverTimestamp(),
     });
   });
 }
