@@ -28,7 +28,7 @@ firebase login
 firebase deploy --project malalang-fast-food --only firestore:rules,firestore:indexes
 ```
 
-The rules deny access by default. Staff can read active products and their own sales. Administrators can manage products, stock, expenses, team roles and all sales. New sales are checked against the current active product's Firestore price and unit cost. Stock and expense records are restricted to administrators.
+The rules deny access by default. Staff can read active products and their own sales. Administrators can manage products, ingredient cost items, stock, expenses, team roles and all sales. Cost-item records are secured for administrators only. New sales are checked against the current active product's Firestore price and unit cost. Stock and expense records are restricted to administrators.
 
 ## 4. Add the starter menu
 
@@ -43,6 +43,8 @@ Sign in to the admin app with an account whose `users/{uid}` document has `role:
 These are starter estimates and can be changed in the admin Products and Prices pages. The client menu listens to the same Firestore collection and updates automatically.
 
 ## 5. Administrator operations
+
+- **Financial calculator:** add and edit ingredient, consumable and packaging costs (for example, cooking oil purchased as 5 L for R150). Enter pack quantity, purchase price and usage for small, medium and large servings. The calculator estimates unit costs, margins, batch revenue/profit, startup stock budget, working cash reserve, and weekly/monthly projections. Use **Apply calculated costs to menu products** to copy calculated unit costs to matching Small, Medium and Large chips products; selling prices are preserved. Add actual seasoning, electricity and other variable costs as separate cost items when known.
 
 After publishing the Firestore rules, the admin navigation provides:
 
