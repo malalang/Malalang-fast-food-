@@ -50,11 +50,19 @@ export function CalculatorScreen() {
     const stopProducts=watchProducts(next=>{setProducts(next);done()},e=>{setError(e.message);done()},true);
     return ()=>{stopCosts();stopProducts()};
   },[session]);
-  const costs=useMemo(()=>({
-    small:items.reduce((sum,item)=>sum+item.purchasePriceCents/Math.max(item.purchaseQuantity,0.000001)*item.smallUsage,0),
-    medium:items.reduce((sum,item)=>sum+item.purchasePriceCents/Math.max(item.purchaseQuantity,0.000001)*item.mediumUsage,0),
-    large:items.reduce((sum,item)=>sum+item.purchasePriceCents/Math.max(item.purchaseQuantity,0.000001)*item.largeUsage,0),
-  }),[items]);
+  const costs=useMemo(()=>{
+    const calculate=(productId:string,legacyKey:"smallUsage"|"mediumUsage"|"largeUsage")=>{
+      const product=products.find(item=>item.id===productId);
+      if(product?.recipeItems?.length){
+        return product.recipeItems.reduce((sum,line)=>{
+          const item=items.find(candidate=>candidate.id===line.itemId);
+          return sum+(item&&item.purchaseQuantity>0?item.purchasePriceCents/item.purchaseQuantity*line.quantity:0);
+        },0);
+      }
+      return items.reduce((sum,item)=>sum+item.purchasePriceCents/Math.max(item.purchaseQuantity,0.000001)*item[legacyKey],0);
+    };
+    return {small:calculate("small","smallUsage"),medium:calculate("medium","mediumUsage"),large:calculate("large","largeUsage")};
+  },[items,products]);
   const rows=[{key:"small" as const,name:"Small chips",portion:"150 g"},{key:"medium" as const,name:"Medium chips",portion:"220 g"},{key:"large" as const,name:"Large chips",portion:"300 g"}];
   useEffect(()=>{setPrices(current=>({...current,small:(products.find(p=>p.id==="small")?.sellingPriceCents??Math.round(current.small*100))/100,medium:(products.find(p=>p.id==="medium")?.sellingPriceCents??Math.round(current.medium*100))/100,large:(products.find(p=>p.id==="large")?.sellingPriceCents??Math.round(current.large*100))/100}))},[products]);
   const revenue=rows.reduce((sum,row)=>sum+prices[row.key]*100*counts[row.key],0);
