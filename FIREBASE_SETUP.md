@@ -65,3 +65,16 @@ Copy each app's `.env.example` to `.env.local`, then run `pnpm install` and `pnp
 - Never place a service-account JSON file or Admin SDK private key in either browser app.
 - The first admin role is provisioned manually in Firebase Console.
 - Review and test rules with the Firebase Emulator before using the system for live business operations.
+
+
+## Shared items, product recipes and stock
+
+The admin workflow now uses the `costItems` collection as the shared source of truth for ingredients, consumables and packaging. Each record stores purchase pack size/unit, purchase price, available stock quantity and reorder level. Product records can reference those items through `recipeItems`; each recipe line stores an item ID, quantity per serving and the item's purchase unit.
+
+When an administrator changes an item's purchase price, the Firebase package recalculates the unit cost of products that reference it. Product pricing and the financial calculator therefore use the same recipe cost. An item cannot be deleted while a product recipe references it.
+
+The **Items & stock** screen replaces the old stock-entry screen and includes **Import existing stock records** to copy records from the legacy `stock` collection into `costItems`. The original records are retained.
+
+Stock adjustments currently change the shared on-hand quantity manually. Sales do not yet deduct recipe quantities automatically; that needs a trusted server-side transaction or Cloud Function and matching Firestore rules before it can be enabled safely for staff accounts.
+
+See [docs/PRODUCT_COSTING_FLOW.md](docs/PRODUCT_COSTING_FLOW.md) for the data model and admin workflow.
