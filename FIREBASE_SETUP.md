@@ -95,6 +95,6 @@ cd ..
 firebase deploy --project malalang-fast-food --only functions:recordSale,firestore:rules,firestore:indexes
 ```
 
-The function is deployed to `africa-south1` (Johannesburg). The browser app calls it through Firebase Functions; do not add a service-account key or Admin SDK credentials to either Next.js app.
+The function is configured to run in `africa-south1` (Johannesburg). The browser app calls it through Firebase Functions; do not add a service-account key or Admin SDK credentials to either Next.js app.
 
 Before taking sales, open each product in **Products** and add its recipe lines. Products with no recipe continue to use their saved cost estimate and will not deduct stock. After deployment, test with a small quantity and verify both the available stock and the **Stock movement history** on the Items & stock page.
