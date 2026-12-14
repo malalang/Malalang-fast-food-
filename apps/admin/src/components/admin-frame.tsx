@@ -26,16 +26,16 @@ const groups: { title: string; items: NavigationItem[] }[] = [
         children: [
           { label: "All products", href: "/products" },
           { label: "Add product", href: "/products/new" },
+          { label: "Prices & margins", href: "/pricing" },
+          { label: "Items & stock", href: "/stock" },
+          { label: "Financial calculator", href: "/calculator" },
         ],
       },
-      { label: "Prices & margins", href: "/pricing", icon: "R", description: "Selling prices and costs" },
-      { label: "Financial calculator", href: "/calculator", icon: "▧", description: "Ingredient costs and profit projections" },
     ],
   },
   {
     title: "OPERATIONS",
     items: [
-      { label: "Stock & inventory", href: "/stock", icon: "▤", description: "Ingredient and packaging stock" },
       { label: "Expenses", href: "/expenses", icon: "↗", description: "Purchases and operating costs" },
     ],
   },
@@ -90,7 +90,7 @@ function SidebarContent({
                 <span aria-hidden="true" className="grid h-6 w-6 place-items-center text-base">{item.icon}</span><span className="min-w-0 flex-1">{item.label}</span><span className="rounded-md bg-white/5 px-1.5 py-1 text-[9px] font-bold uppercase tracking-wide text-slate-500">Soon</span>
               </div>}
               {item.children && <div className="ml-9 mt-1 space-y-1 border-l border-white/10 pl-3">{item.children.map((child) => {
-                const childActive = pathname === child.href;
+                const childActive = pathname === child.href || pathname.startsWith(`${child.href}/`);
                 return <Link key={child.href} href={child.href} onClick={onNavigate} aria-current={childActive ? "page" : undefined} className={childActive ? "block rounded-lg px-2.5 py-2 text-xs font-bold text-orange-300" : "block rounded-lg px-2.5 py-2 text-xs font-medium text-slate-400 transition hover:text-white"}>{child.label}</Link>;
               })}</div>}
             </div>;
@@ -99,7 +99,7 @@ function SidebarContent({
       </section>)}
     </nav>
     <div className="border-t border-white/10 p-3">
-      <div className="rounded-xl bg-white/5 p-3"><p className="text-xs font-semibold text-slate-300">Need help?</p><p className="mt-1 text-[11px] leading-5 text-slate-500">Use the navigation to manage products, ingredient costs, stock, expenses, reports and team access.</p></div>
+      <div className="rounded-xl bg-white/5 p-3"><p className="text-xs font-semibold text-slate-300">Need help?</p><p className="mt-1 text-[11px] leading-5 text-slate-500">Use the navigation to manage products, prices, shared items, stock, financial calculations, expenses, reports and team access.</p></div>
       <button type="button" onClick={() => void signOutUser()} className="mt-3 flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-slate-300 transition hover:bg-red-400/10 hover:text-red-300"><span aria-hidden="true">↪</span> Sign out</button>
     </div>
   </>;
