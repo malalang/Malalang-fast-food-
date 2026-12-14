@@ -28,7 +28,7 @@ firebase login
 firebase deploy --project malalang-fast-food --only firestore:rules,firestore:indexes
 ```
 
-The rules deny access by default. Staff can read active products and their own sales. Administrators can manage products, ingredient cost items, stock, expenses, team roles and all sales. Cost-item records are secured for administrators only. New sales are checked against the current active product's Firestore price and unit cost. Stock and expense records are restricted to administrators.
+The rules deny access by default. Staff can read active products and their own sales. Administrators can manage products, ingredient cost items, stock, expenses, team roles and all sales. Cost-item records are secured for administrators only. Sales are created by the trusted `recordSale` Firebase callable function, which verifies the user's role and current product price/cost, then atomically records the sale, deducts recipe stock and writes stock movement history. Clients cannot create sales or write sale-consumption movements directly. Stock and expense records are restricted to administrators.
 
 ## 4. Add the starter menu
 
@@ -78,3 +78,23 @@ The **Items & stock** screen replaces the old stock-entry screen and includes **
 Stock adjustments currently change the shared on-hand quantity manually. Sales do not yet deduct recipe quantities automatically; that needs a trusted server-side transaction or Cloud Function and matching Firestore rules before it can be enabled safely for staff accounts.
 
 See [docs/PRODUCT_COSTING_FLOW.md](docs/PRODUCT_COSTING_FLOW.md) for the data model and admin workflow.
+
+
+## 7. Deploy automatic sale-time stock consumption
+
+The repository includes a Firebase Cloud Function in `functions/src/index.ts`. It records a sale and deducts all recipe ingredients and packaging in one Firestore transaction. If any required stock is unavailable, the entire sale is rejected. The same transaction creates an immutable audit movement for each item deducted. Administrator stock adjustments also create movement-history entries.
+
+Firebase Functions deployment requires the Firebase project to be on the **Blaze (pay-as-you-go) plan** and the required Google Cloud APIs/billing to be enabled.
+
+From the repository root:
+
+```bash
+cd functions
+npm install
+cd ..
+firebase deploy --project malalang-fast-food --only functions:recordSale,firestore:rules,firestore:indexes
+```
+
+The function is deployed to `africa-south1` (Johannesburg). The browser app calls it through Firebase Functions; do not add a service-account key or Admin SDK credentials to either Next.js app.
+
+Before taking sales, open each product in **Products** and add its recipe lines. Products with no recipe continue to use their saved cost estimate and will not deduct stock. After deployment, test with a small quantity and verify both the available stock and the **Stock movement history** on the Items & stock page.
