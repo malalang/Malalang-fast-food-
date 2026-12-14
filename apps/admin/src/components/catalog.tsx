@@ -130,12 +130,13 @@ export function PriceEditorScreen({ productId }: { productId: string }) {
   const [cost, setCost] = useState("");
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState("");
+  const hasRecipe = Boolean(product?.recipeItems?.length);
   useEffect(() => { if (product) { setPrice((product.sellingPriceCents / 100).toFixed(2)); setCost((product.unitCostCents / 100).toFixed(2)); } }, [product]);
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault(); if (!session || !product) return;
     setSaving(true); setError(""); setNotice("");
     try {
-      await saveProduct({ ...product, sellingPriceCents: Math.round(Number(price) * 100), unitCostCents: Math.round(Number(cost) * 100) }, session.user.uid);
+      await saveProduct({ ...product, sellingPriceCents: Math.round(Number(price) * 100), unitCostCents: hasRecipe ? product.unitCostCents : Math.round(Number(cost) * 100) }, session.user.uid);
       setNotice("Pricing updated. New sales will use these prices.");
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Could not update pricing."); }
     finally { setSaving(false); }
@@ -145,7 +146,7 @@ export function PriceEditorScreen({ productId }: { productId: string }) {
     {session?.role === "admin" && <form onSubmit={submit} className="mt-7 max-w-xl space-y-5 rounded-2xl border border-slate-200 bg-white p-6">{loading ? <p className="text-sm text-slate-500">Loading product…</p> : !product ? <p className="text-sm text-slate-500">Product not found. <Link className="font-bold underline" href="/products">Return to products</Link>.</p> : <>
       <div><h2 className="text-lg font-bold">{product.name}</h2><p className="mt-1 text-sm text-slate-500">{product.portionGrams} g portion · {product.id}</p></div>
       <label className="block text-sm font-semibold">Selling price (R)<input required type="number" min="0" step="0.01" value={price} onChange={(e) => setPrice(e.target.value)} className="mt-2 w-full rounded-xl border px-3 py-3 font-normal" /></label>
-      <label className="block text-sm font-semibold">Estimated unit cost (R)<input required type="number" min="0" step="0.01" value={cost} onChange={(e) => setCost(e.target.value)} className="mt-2 w-full rounded-xl border px-3 py-3 font-normal" /></label>
+      <label className="block text-sm font-semibold">{hasRecipe ? "Recipe cost (R)" : "Estimated unit cost (R)"}<input required type="number" min="0" step="0.01" value={cost} onChange={(e) => setCost(e.target.value)} readOnly={hasRecipe} className="mt-2 w-full rounded-xl border px-3 py-3 font-normal read-only:bg-slate-50" />{hasRecipe && <span className="mt-1 block text-xs font-normal text-slate-500">Calculated from shared item prices. Edit the recipe or item purchase price to change this cost.</span>}</label>
       <div className="rounded-xl bg-slate-50 p-4 text-sm"><p className="text-slate-500">Estimated gross margin per portion</p><p className="mt-1 text-2xl font-black">{money(Math.round((Number(price) - Number(cost)) * 100))}</p></div>
       <div className="flex flex-wrap gap-3"><button disabled={saving} className="rounded-xl bg-orange-600 px-5 py-3 text-sm font-bold text-white disabled:opacity-50">{saving ? "Saving…" : "Save pricing"}</button><Link href="/pricing" className="rounded-xl border px-5 py-3 text-sm font-bold">Back to prices</Link></div>
       {notice && <p role="status" className="text-sm font-semibold text-emerald-700">{notice}</p>}
