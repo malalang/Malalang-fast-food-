@@ -51,3 +51,5 @@ export { watchSales, type SaleRecord } from "./sales";
 export { createSale, saveProduct, seedStarterProducts, watchProducts, type CatalogProduct, type ProductInput } from "./catalog";
 
 export { createExpense, createStockItem, deleteExpense, deleteStockItem, setTeamMemberRole, updateStockItem, watchExpenses, watchStock, watchTeam, type ExpenseInput, type ExpenseRecord, type StockInput, type StockItem, type TeamMember } from "./admin";
+
+export { deleteCostItem, saveCostItem, watchCostItems, type CostItem, type CostItemInput } from "./costs";
